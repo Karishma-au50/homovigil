@@ -1,0 +1,28 @@
+:host {
+  display: block;
+}
+
+/* Override global styles.scss `th { color: white !important; }` safely within data-grid */
+.hv-grid-th {
+  background-color: #b44343 !important;
+  color: #ffffff !important;
+}
+
+:host-context(.app-dark) .hv-grid-th {
+  background-color: #8b3232 !important;
+  color: #ffffff !important;
+}
+
+.hv-grid-scroll::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+.hv-grid-scroll::-webkit-scrollbar-thumb {
+  background: rgba(153, 27, 27, 0.25);
+  border-radius: 9999px;
+}
+
+.hv-grid-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(153, 27, 27, 0.45);
+}

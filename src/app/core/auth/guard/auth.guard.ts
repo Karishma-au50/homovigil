@@ -8,7 +8,7 @@ export const AuthGuard: CanActivateFn | CanActivateChildFn = (route, state) => {
 
     const token = localStorage.getItem('slcAuthToken');
     if (!token) {
-        router.navigate(['/auth/login']);
+        router.navigate(['/login']);
         return false;
     }
 
@@ -16,7 +16,7 @@ export const AuthGuard: CanActivateFn | CanActivateChildFn = (route, state) => {
 
     if (decodedToken.exp < Date.now() / 1000) {
         localStorage.removeItem('authToken');
-        router.navigate(['/auth/login']);
+        router.navigate(['/login']);
         return false;
     }
 

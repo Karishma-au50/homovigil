@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { environment } from '../../../../environments/environment';
 
@@ -9,6 +9,8 @@ export interface User {
   phone: string;
   email?: string;
   role: string;
+  gender?: 'male' | 'female';
+  avatar?: string;
   password?: string;
 }
 
@@ -21,8 +23,21 @@ export class UsersService {
 
   constructor(private http: HttpClient) { }
 
-  getAllUsers(): Observable<any> {
-    return this.http.get<any>(this.apiUrl);
+  getAllUsers(params?: {
+    page?: number;
+    limit?: number;
+    search?: string;
+    sortBy?: string;
+    sortOrder?: 'asc' | 'desc';
+  }): Observable<any> {
+    let httpParams = new HttpParams()
+      .set('page', String(params?.page ?? 1))
+      .set('limit', String(params?.limit ?? 20));
+    if (params?.search) httpParams = httpParams.set('search', params.search);
+    if (params?.sortBy) httpParams = httpParams.set('sortBy', params.sortBy);
+    if (params?.sortOrder) httpParams = httpParams.set('sortOrder', params.sortOrder);
+
+    return this.http.get<any>(this.apiUrl, { params: httpParams });
   }
 
   registerUser(user: any): Observable<any> {

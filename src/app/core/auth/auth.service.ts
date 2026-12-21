@@ -450,6 +450,12 @@ export class AuthService {
         );
     }
 
+    checkBloodbagRfid(rfid: string): Observable<any | null> {
+        return this.hemoVigilService.getBloodbagByRfid(rfid, true).pipe(
+            catchError(() => of(null))
+        );
+    }
+
     createBloodbag(bloodbag: any): Observable<any> {
         return this.hemoVigilService.createBloodbag(bloodbag).pipe(
             tap(() => {
@@ -509,6 +515,64 @@ export class AuthService {
                     severity: 'error',
                     summary: 'Delete Failed',
                     detail: error.error?.message || 'Failed to delete blood bag.',
+                    life: 3000
+                });
+                return throwError(() => error);
+            })
+        );
+    }
+
+    dispatchBloodbag(id: string, payload: { destination: 'testing' | 'patient'; patientId?: string; notes?: string }): Observable<any> {
+        return this.hemoVigilService.dispatchBloodbag(id, payload).pipe(
+            tap((res: any) => {
+                this.messageService.add({
+                    severity: 'success',
+                    summary: payload.destination === 'testing' ? 'Sent to Testing' : 'Dispatched to Patient',
+                    detail: res?.message || 'Blood bag dispatched successfully.',
+                    life: 3000
+                });
+            }),
+            catchError((error) => {
+                this.messageService.add({
+                    severity: 'error',
+                    summary: 'Dispatch Failed',
+                    detail: error.error?.message || 'Failed to dispatch blood bag.',
+                    life: 3000
+                });
+                return throwError(() => error);
+            })
+        );
+    }
+
+    returnBloodbagFromTesting(id: string): Observable<any> {
+        return this.hemoVigilService.returnBloodbagFromTesting(id).pipe(
+            tap((res: any) => {
+                this.messageService.add({
+                    severity: 'success',
+                    summary: 'Returned to Stock',
+                    detail: res?.message || 'Blood bag returned to stock.',
+                    life: 3000
+                });
+            }),
+            catchError((error) => {
+                this.messageService.add({
+                    severity: 'error',
+                    summary: 'Action Failed',
+                    detail: error.error?.message || 'Failed to return blood bag to stock.',
+                    life: 3000
+                });
+                return throwError(() => error);
+            })
+        );
+    }
+
+    getBloodbagAuditLogs(params?: { search?: string; action?: string; page?: number; limit?: number }): Observable<any> {
+        return this.hemoVigilService.getBloodbagAuditLogs(params).pipe(
+            catchError((error) => {
+                this.messageService.add({
+                    severity: 'error',
+                    summary: 'Audit Load Failed',
+                    detail: error.error?.message || 'Failed to load audit logs.',
                     life: 3000
                 });
                 return throwError(() => error);

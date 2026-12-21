@@ -4,6 +4,8 @@ export interface User {
   name?: string;
   email?: string;
   role?: string;
+  gender?: 'male' | 'female';
+  avatar?: string;
 
   // Add other fields as needed from your backend's JWT/user object
   exp?: number;         // JWT expiration (optional, for token validation)

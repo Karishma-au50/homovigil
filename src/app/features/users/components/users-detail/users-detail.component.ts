@@ -1,36 +1,44 @@
-import { Component, Input, Output, EventEmitter, OnInit } from '@angular/core';
+import { Component, Input, Output, EventEmitter, OnInit, HostListener } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-
-// PrimeNG Imports
-import { ButtonModule } from 'primeng/button';
-import { InputTextModule } from 'primeng/inputtext';
-import { DropdownModule } from 'primeng/dropdown';
 import { MessageService } from 'primeng/api';
-
-// Services
 import { UsersService, User } from '../../service/users.service';
 import { AuthService } from '../../../../core/auth/auth.service';
+
+const MALE_AVATARS = [
+  'assets/avatars/m1.png',
+  'assets/avatars/m2.png',
+  'assets/avatars/m3.png',
+  'assets/avatars/m4.png',
+  'assets/avatars/m5.png',
+];
+
+const FEMALE_AVATARS = [
+  'assets/avatars/f1.png',
+  'assets/avatars/f2.png',
+  'assets/avatars/f3.png',
+  'assets/avatars/f4.png',
+  'assets/avatars/f5.png',
+];
 
 @Component({
   selector: 'app-users-detail',
   standalone: true,
-  imports: [CommonModule, FormsModule, ButtonModule, InputTextModule, DropdownModule],
+  imports: [CommonModule, FormsModule],
   templateUrl: './users-detail.component.html',
   styleUrl: './users-detail.component.scss'
 })
 export class UsersDetailComponent implements OnInit {
-  // Receives data from users-list
   @Input() formData: User | null = null;
-
-  // Emits a boolean back to users-list to close the dialog (true = refresh table, false = do nothing)
+  @Input() modalTitle = 'Add New User';
   @Output() closeDialog = new EventEmitter<boolean>();
 
   user: Partial<User> = {};
 
-  isAdmin: boolean = false;
+  isAdmin = false;
   showPassword = false;
   isSaving = false;
+  isClosing = false;
 
   roles = [
     { label: 'User', value: 'user' },
@@ -38,14 +46,20 @@ export class UsersDetailComponent implements OnInit {
     { label: 'Ward', value: 'ward' }
   ];
 
-  constructor(private usersService: UsersService,
+  constructor(
+    private usersService: UsersService,
     private messageService: MessageService,
-    private authService: AuthService) { }
+    private authService: AuthService
+  ) {}
 
   ngOnInit() {
-    // Clone the passed data so we don't mutate the table row directly before saving
-    if (this.formData) {
-      this.user = { ...this.formData };
+    this.user = this.formData ? { ...this.formData } : {};
+    // Default to male for old users without a gender
+    if (this.user.gender !== 'female') {
+      this.user.gender = 'male';
+    }
+    if (!this.user.avatar) {
+      this.user.avatar = this.user.gender === 'female' ? FEMALE_AVATARS[0] : MALE_AVATARS[0];
     }
 
     const currentUser = this.authService.currentUser;
@@ -54,20 +68,32 @@ export class UsersDetailComponent implements OnInit {
     }
   }
 
+  @HostListener('document:keydown.escape')
+  onEscapeKey() {
+    if (!this.isSaving) {
+      this.cancel();
+    }
+  }
+
+  get availableAvatars(): string[] {
+    return this.user.gender === 'female' ? FEMALE_AVATARS : MALE_AVATARS;
+  }
+
+  setGender(gender: 'male' | 'female') {
+    this.user.gender = gender;
+    const list = gender === 'female' ? FEMALE_AVATARS : MALE_AVATARS;
+    if (!this.user.avatar || !list.includes(this.user.avatar)) {
+      this.user.avatar = list[0];
+    }
+  }
+
+  selectAvatar(avatar: string) {
+    this.user.avatar = avatar;
+  }
+
   togglePasswordVisibility() {
     this.showPassword = !this.showPassword;
   }
-
-  // isFormInvalid(): boolean {
-  //   // Now valid if there's at least one digit (up to your 10-digit limit)
-  //   const isPhoneValid = this.user.phone && this.user.phone.length > 0;
-  //   const isNameValid = !!this.user.name;
-
-  //   if (!this.user._id) {
-  //     return !isNameValid || !isPhoneValid;
-  //   }
-  //   return !isNameValid || !isPhoneValid;
-  // }
 
   isFormInvalid(): boolean {
     const isNameValid = !!this.user.name?.trim();
@@ -75,12 +101,10 @@ export class UsersDetailComponent implements OnInit {
     const isRoleValid = !!this.user.role;
 
     if (!this.user._id) {
-      // New user: Name, Phone, Role, and Password are all mandatory
       const isPasswordValid = !!this.user.password;
       return !isNameValid || !isPhoneValid || !isRoleValid || !isPasswordValid;
     }
 
-    // Existing user: Password is optional (only used if admin wants to reset it)
     return !isNameValid || !isPhoneValid || !isRoleValid;
   }
 
@@ -94,15 +118,12 @@ export class UsersDetailComponent implements OnInit {
     action.subscribe({
       next: () => {
         this.isSaving = false;
-        this.closeDialog.emit(true);
+        this.animateClose(true);
       },
       error: (err) => {
         this.isSaving = false;
-
-        // 1. Extract the specific message from the backend response body[cite: 15]
         const errorMessage = err.error?.message || 'Something went wrong';
 
-        // 2. Check for the duplicate phone error specifically
         if (err.status === 400 && errorMessage.includes('already exists')) {
           this.messageService.add({
             severity: 'error',
@@ -110,7 +131,6 @@ export class UsersDetailComponent implements OnInit {
             detail: 'This phone number is already registered to another user.'
           });
         } else {
-          // 3. Show the actual backend message for other errors (like validation)[cite: 15]
           this.messageService.add({
             severity: 'error',
             summary: 'Error',
@@ -122,7 +142,16 @@ export class UsersDetailComponent implements OnInit {
   }
 
   cancel() {
-    // Emit false to just close the dialog without refreshing data
-    this.closeDialog.emit(false);
+    this.animateClose(false);
+  }
+
+  private animateClose(result: boolean) {
+    if (this.isClosing) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.closeDialog.emit(result);
+      return;
+    }
+    this.isClosing = true;
+    setTimeout(() => this.closeDialog.emit(result), 170);
   }
 }

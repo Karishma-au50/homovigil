@@ -1,4 +1,4 @@
-import { Component, Renderer2, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { filter, Subscription } from 'rxjs';
@@ -11,101 +11,98 @@ import { AppFooter } from './app.footer';
     selector: 'app-layout',
     standalone: true,
     imports: [CommonModule, AppTopbar, AppSidebar, RouterModule, AppFooter],
-    template: `<div class="layout-wrapper" [ngClass]="containerClass">
-        <app-topbar></app-topbar>
-        <app-sidebar></app-sidebar>
-        <div class="layout-main-container">
-            <div class="layout-main">
-                <router-outlet></router-outlet>
-            </div>
-            <app-footer></app-footer>
+    template: `
+    <div class="hv-frame h-screen overflow-hidden flex">
+        <!-- Mobile drawer backdrop -->
+        <div
+            *ngIf="layoutService.layoutState().staticMenuMobileActive"
+            (click)="closeMobile()"
+            class="fixed inset-0 bg-black/40 z-40 lg:hidden"
+        ></div>
+
+        <!-- Inset Sidebar -->
+        <app-sidebar
+            [collapsed]="!!layoutService.layoutState().staticMenuDesktopInactive"
+            [mobileOpen]="!!layoutService.layoutState().staticMenuMobileActive"
+            (itemSelected)="closeMobile()"
+        ></app-sidebar>
+
+        <!-- Right Column: slim top red bezel + floating workspace -->
+        <div class="flex-1 min-w-0 flex flex-col">
+            <div class="h-3 lg:h-[14px] shrink-0"></div>
+
+            <main class="hv-workspace flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-[#1B212D] text-slate-900 dark:text-slate-100 lg:rounded-tl-2xl">
+                <app-topbar></app-topbar>
+
+                <div #scrollContainer class="flex-1 overflow-y-auto px-4 sm:px-6 py-5">
+                    <div #viewBox>
+                        <router-outlet (activate)="onRouteActivate()"></router-outlet>
+                    </div>
+                </div>
+
+                <app-footer></app-footer>
+            </main>
         </div>
-        <div class="layout-mask animate-fadein"></div>
-    </div> `
+    </div>
+    `,
+    styles: [`
+        .hv-frame {
+            background: linear-gradient(180deg, #A33333 0%, #8A2424 55%, #5C1515 100%);
+        }
+        .hv-workspace {
+            box-shadow: -6px 0 24px -12px rgba(60, 10, 10, 0.35), 0 -6px 18px -12px rgba(60, 10, 10, 0.3);
+        }
+    `]
 })
-export class AppLayout {
-    overlayMenuOpenSubscription: Subscription;
+export class AppLayout implements OnInit, OnDestroy {
+    layoutService = inject(LayoutService);
+    router = inject(Router);
+    private navSub: Subscription | null = null;
+    private activeAnim: Animation | null = null;
 
-    menuOutsideClickListener: any;
+    @ViewChild('scrollContainer') scrollContainer?: ElementRef<HTMLDivElement>;
+    @ViewChild('viewBox') viewBox?: ElementRef<HTMLDivElement>;
 
-    @ViewChild(AppSidebar) appSidebar!: AppSidebar;
+    ngOnInit(): void {
+        this.navSub = this.router.events
+            .pipe(filter((e) => e instanceof NavigationEnd))
+            .subscribe(() => this.closeMobile());
+    }
 
-    @ViewChild(AppTopbar) appTopBar!: AppTopbar;
+    onRouteActivate(): void {
+        if (this.scrollContainer?.nativeElement) {
+            this.scrollContainer.nativeElement.scrollTop = 0;
+        }
+        const el = this.viewBox?.nativeElement;
+        if (!el || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    constructor(
-        public layoutService: LayoutService,
-        public renderer: Renderer2,
-        public router: Router
-    ) {
-        this.overlayMenuOpenSubscription = this.layoutService.overlayOpen$.subscribe(() => {
-            if (!this.menuOutsideClickListener) {
-                this.menuOutsideClickListener = this.renderer.listen('document', 'click', (event) => {
-                    if (this.isOutsideClicked(event)) {
-                        this.hideMenu();
-                    }
-                });
+        // Cancellable GPU-composited entrance (ui-ux-pro-max Page Transition)
+        this.activeAnim?.cancel();
+        this.activeAnim = el.animate(
+            [
+                { opacity: 0, transform: 'translateY(14px)' },
+                { opacity: 1, transform: 'translateY(0px)' }
+            ],
+            {
+                duration: 320,
+                easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+                fill: 'none'
             }
-
-            if (this.layoutService.layoutState().staticMenuMobileActive) {
-                this.blockBodyScroll();
-            }
-        });
-
-        this.router.events.pipe(filter((event) => event instanceof NavigationEnd)).subscribe(() => {
-            this.hideMenu();
-        });
+        );
     }
 
-    isOutsideClicked(event: MouseEvent) {
-        const sidebarEl = document.querySelector('.layout-sidebar');
-        const topbarEl = document.querySelector('.layout-menu-button');
-        const eventTarget = event.target as Node;
-
-        return !(sidebarEl?.isSameNode(eventTarget) || sidebarEl?.contains(eventTarget) || topbarEl?.isSameNode(eventTarget) || topbarEl?.contains(eventTarget));
-    }
-
-    hideMenu() {
-        this.layoutService.layoutState.update((prev) => ({ ...prev, overlayMenuActive: false, staticMenuMobileActive: false, menuHoverActive: false }));
-        if (this.menuOutsideClickListener) {
-            this.menuOutsideClickListener();
-            this.menuOutsideClickListener = null;
-        }
-        this.unblockBodyScroll();
-    }
-
-    blockBodyScroll(): void {
-        if (document.body.classList) {
-            document.body.classList.add('blocked-scroll');
-        } else {
-            document.body.className += ' blocked-scroll';
+    closeMobile(): void {
+        if (this.layoutService.layoutState().staticMenuMobileActive) {
+            this.layoutService.layoutState.update((prev) => ({
+                ...prev,
+                staticMenuMobileActive: false,
+                overlayMenuActive: false,
+            }));
         }
     }
 
-    unblockBodyScroll(): void {
-        if (document.body.classList) {
-            document.body.classList.remove('blocked-scroll');
-        } else {
-            document.body.className = document.body.className.replace(new RegExp('(^|\\b)' + 'blocked-scroll'.split(' ').join('|') + '(\\b|$)', 'gi'), ' ');
-        }
-    }
-
-    get containerClass() {
-        return {
-            'layout-overlay': this.layoutService.layoutConfig().menuMode === 'overlay',
-            'layout-static': this.layoutService.layoutConfig().menuMode === 'static',
-            'layout-static-inactive': this.layoutService.layoutState().staticMenuDesktopInactive && this.layoutService.layoutConfig().menuMode === 'static',
-            'layout-overlay-active': this.layoutService.layoutState().overlayMenuActive,
-            'layout-mobile-active': this.layoutService.layoutState().staticMenuMobileActive
-        };
-    }
-
-    ngOnDestroy() {
-        if (this.overlayMenuOpenSubscription) {
-            this.overlayMenuOpenSubscription.unsubscribe();
-        }
-
-        if (this.menuOutsideClickListener) {
-            this.menuOutsideClickListener();
-        }
+    ngOnDestroy(): void {
+        this.navSub?.unsubscribe();
+        this.activeAnim?.cancel();
     }
 }

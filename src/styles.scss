@@ -29,3 +29,144 @@ input[type='number'] {
   -moz-appearance: textfield;
   appearance: textfield;
 }
+
+/* Circular reveal theme transition: disable default crossfade */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Haemovigil Crimson Theme for all PrimeNG Components */
+:root {
+  --p-primary-50: #fef2f2;
+  --p-primary-100: #fee2e2;
+  --p-primary-200: #fecaca;
+  --p-primary-300: #fca5a5;
+  --p-primary-400: #f87171;
+  --p-primary-500: #b44343;
+  --p-primary-600: #991b1b;
+  --p-primary-700: #7f1d1d;
+  --p-primary-800: #6b1616;
+  --p-primary-900: #5c1515;
+  --p-primary-950: #450a0a;
+
+  --p-primary-color: #b44343;
+  --p-primary-contrast-color: #ffffff;
+  --p-primary-hover-color: #9f3636;
+  --p-primary-active-color: #991b1b;
+
+  --p-highlight-background: #fef2f2;
+  --p-highlight-focus-background: #fee2e2;
+  --p-highlight-color: #991b1b;
+  --p-highlight-focus-color: #7f1d1d;
+
+  --p-focus-ring-color: rgba(180, 67, 67, 0.25);
+  --p-form-field-focus-border-color: #b44343;
+  --p-select-focus-border-color: #b44343;
+  --p-select-option-selected-background: #fef2f2;
+  --p-select-option-selected-focus-background: #fee2e2;
+  --p-select-option-selected-color: #991b1b;
+  --p-select-option-selected-focus-color: #7f1d1d;
+  --p-datepicker-date-selected-background: #b44343;
+  --p-datepicker-date-selected-color: #ffffff;
+}
+
+/* Explicit overrides for PrimeNG Aura emerald defaults */
+.p-select.p-focus,
+.p-select:not(.p-disabled):hover,
+.p-dropdown.p-focus,
+.p-dropdown:not(.p-disabled):hover,
+.p-inputtext:enabled:focus,
+.p-datepicker:not(.p-disabled) .p-inputtext:enabled:focus {
+  border-color: #b44343 !important;
+}
+
+.p-select.p-focus,
+.p-dropdown.p-focus {
+  box-shadow: 0 0 0 2px rgba(180, 67, 67, 0.18) !important;
+}
+
+.p-select-option.p-select-option-selected,
+.p-select-option.p-select-option-selected.p-focus,
+.p-autocomplete-option.p-autocomplete-option-selected,
+.p-autocomplete-option.p-focus,
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight,
+.p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight.p-focus {
+  background: #fef2f2 !important;
+  color: #991b1b !important;
+  font-weight: 600;
+}
+
+.p-datepicker-day-selected,
+.p-datepicker-day-selected-range {
+  background: #b44343 !important;
+  color: #ffffff !important;
+}
+
+.app-dark {
+  --p-primary-color: #d96b6b;
+  --p-primary-hover-color: #c85858;
+  --p-primary-active-color: #b44343;
+  --p-highlight-background: rgba(180, 67, 67, 0.22);
+  --p-highlight-focus-background: rgba(180, 67, 67, 0.32);
+  --p-highlight-color: #fecaca;
+  --p-highlight-focus-color: #ffffff;
+  --p-form-field-focus-border-color: #d96b6b;
+  --p-select-focus-border-color: #d96b6b;
+
+  .p-select-overlay,
+  .p-autocomplete-overlay,
+  .p-dropdown-panel,
+  .p-datepicker-panel {
+    background: #232936 !important;
+    border-color: rgba(71, 85, 105, 0.7) !important;
+    color: #f1f5f9 !important;
+  }
+
+  .p-select-option,
+  .p-autocomplete-option,
+  .p-dropdown-panel .p-dropdown-items .p-dropdown-item {
+    color: #e2e8f0 !important;
+  }
+
+  .p-select-option:not(.p-select-option-selected):hover,
+  .p-autocomplete-option:not(.p-autocomplete-option-selected):hover,
+  .p-dropdown-panel .p-dropdown-items .p-dropdown-item:not(.p-highlight):hover {
+    background: #2e3647 !important;
+    color: #ffffff !important;
+  }
+
+  .p-select-option.p-select-option-selected,
+  .p-select-option.p-select-option-selected.p-focus,
+  .p-autocomplete-option.p-autocomplete-option-selected,
+  .p-autocomplete-option.p-focus,
+  .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight,
+  .p-dropdown-panel .p-dropdown-items .p-dropdown-item.p-highlight.p-focus {
+    background: rgba(180, 67, 67, 0.28) !important;
+    color: #fecaca !important;
+  }
+}
+
+/* Shared Crimson Shimmer (Blood Bank cards & DataGrid skeleton) */
+@keyframes hvShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.hv-shimmer {
+  background: linear-gradient(90deg, #fef2f2 0%, #fee2e2 35%, #fecaca 50%, #fee2e2 65%, #fef2f2 100%);
+  background-size: 200% 100%;
+  animation: hvShimmer 1.4s ease-in-out infinite;
+}
+
+.app-dark .hv-shimmer {
+  background: linear-gradient(90deg, #24171a 0%, #381e22 35%, #4d252b 50%, #381e22 65%, #24171a 100%);
+  background-size: 200% 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hv-shimmer {
+    animation: none;
+  }
+}

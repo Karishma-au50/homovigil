@@ -116,8 +116,12 @@ export class HemoVigilHttpService {
 
     public getAllBloodbags(params?: any): Observable<ApiResponse<any>> {
         let url = `${this.baseUrl}api/bloodbank?page=${params?.page || 1}&limit=${params?.limit || 100}`;
+        if (params?.search) url += `&search=${encodeURIComponent(params.search)}`;
         if (params?.bloodGroup) url += `&bloodGroup=${encodeURIComponent(params.bloodGroup)}`;
         if (params?.bloodcomponent) url += `&bloodcomponent=${encodeURIComponent(params.bloodcomponent)}`;
+        if (params?.stockState) url += `&stockState=${encodeURIComponent(params.stockState)}`;
+        if (params?.sortBy) url += `&sortBy=${encodeURIComponent(params.sortBy)}`;
+        if (params?.sortOrder) url += `&sortOrder=${encodeURIComponent(params.sortOrder)}`;
         return this.http.get<ApiResponse<any>>(url);
     }
 
@@ -125,8 +129,9 @@ export class HemoVigilHttpService {
         return this.http.get<ApiResponse<any>>(`${this.baseUrl}api/bloodbank/stats`);
     }
 
-    public getBloodbagByRfid(rfid: string): Observable<ApiResponse<any>> {
-        return this.http.get<ApiResponse<any>>(`${this.baseUrl}api/bloodbank/rfid/${rfid}`);
+    public getBloodbagByRfid(rfid: string, includeAll = false): Observable<ApiResponse<any>> {
+        const params = includeAll ? { params: { includeAll: 'true' } } : {};
+        return this.http.get<ApiResponse<any>>(`${this.baseUrl}api/bloodbank/rfid/${encodeURIComponent(rfid)}`, params);
     }
 
     public createBloodbag(bloodbag: any): Observable<ApiResponse<any>> {
@@ -139,6 +144,21 @@ export class HemoVigilHttpService {
 
     public deleteBloodbag(id: string): Observable<ApiResponse<any>> {
         return this.http.delete<ApiResponse<any>>(`${this.baseUrl}api/bloodbank/${id}`);
+    }
+
+    public dispatchBloodbag(id: string, payload: { destination: 'testing' | 'patient'; patientId?: string; notes?: string }): Observable<ApiResponse<any>> {
+        return this.http.post<ApiResponse<any>>(`${this.baseUrl}api/bloodbank/${id}/dispatch`, payload);
+    }
+
+    public returnBloodbagFromTesting(id: string): Observable<ApiResponse<any>> {
+        return this.http.post<ApiResponse<any>>(`${this.baseUrl}api/bloodbank/${id}/return-stock`, {});
+    }
+
+    public getBloodbagAuditLogs(params?: { search?: string; action?: string; page?: number; limit?: number }): Observable<ApiResponse<any>> {
+        let url = `${this.baseUrl}api/bloodbank/audit-logs?page=${params?.page || 1}&limit=${params?.limit || 100}`;
+        if (params?.search) url += `&search=${encodeURIComponent(params.search)}`;
+        if (params?.action) url += `&action=${encodeURIComponent(params.action)}`;
+        return this.http.get<ApiResponse<any>>(url);
     }
 
 }

@@ -1,474 +1,731 @@
 <p-toast></p-toast>
-<p-confirmdialog></p-confirmdialog>
+<app-confirm-dialog
+  [visible]="confirmState.visible"
+  [title]="confirmState.title"
+  [subtitle]="confirmState.subtitle"
+  [message]="confirmState.message"
+  [badgeText]="confirmState.badgeText"
+  [confirmLabel]="confirmState.confirmLabel"
+  [cancelLabel]="confirmState.cancelLabel"
+  [icon]="confirmState.icon"
+  [variant]="confirmState.variant"
+  [loading]="confirmState.loading"
+  (confirm)="confirmState.onConfirm()"
+  (cancel)="confirmState.visible = false"
+></app-confirm-dialog>
 
-<div class="p-4 flex flex-col gap-6">
-  <!-- WARNING BANNERS -->
-  <div *ngIf="rfidStatus === 'offline'" class="mb-5 bg-rose-50 border border-rose-200 text-rose-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-    <div class="flex items-start md:items-center gap-3">
-      <i class="pi pi-exclamation-triangle text-2xl text-rose-500 mt-1 md:mt-0"></i>
+<div class="flex flex-col gap-3">
+  <!-- BRIDGE WARNING BANNERS (only shown when offline or outdated) -->
+  <div *ngIf="rfidStatus === 'offline'" class="rounded-xl border border-rose-200 dark:border-rose-900/60 bg-rose-50/70 dark:bg-rose-950/35 px-4 py-2.5 flex items-center gap-3">
+    <i class="pi pi-exclamation-triangle text-lg text-rose-600 dark:text-rose-400"></i>
+    <div class="text-sm font-semibold text-rose-900 dark:text-rose-200">RFID Local Bridge Offline</div>
+  </div>
+
+  <div *ngIf="rfidStatus === 'outdated'" class="rounded-xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/70 dark:bg-amber-950/35 px-4 py-3 flex flex-col md:flex-row md:items-center justify-between gap-3">
+    <div class="flex items-center gap-3">
+      <i class="pi pi-refresh text-lg text-amber-600 dark:text-amber-400"></i>
       <div>
-        <h4 class="font-bold text-base">RFID Local Bridge Service Offline</h4>
-        <p class="text-xs text-rose-600 mt-0.5">We could not establish a connection to your local RFID listener service. RFID scanning features will not work until it is started.</p>
-      </div>
-    </div>
-    <div class="flex gap-2">
-      <a href="assets/rfid-service.zip" download="rfid-service.zip" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs rounded-lg transition text-center flex items-center gap-1.5 no-underline">
-        <i class="pi pi-download"></i> Download RFID Service
-      </a>
-      <span class="px-4 py-2 bg-rose-600 text-white font-semibold text-xs rounded-lg transition text-center flex items-center gap-1.5 cursor-help" pTooltip="Start the service by running 'npm start' in rfid-service folder.">
-        <i class="pi pi-info-circle"></i> Run 'npm start'
-      </span>
-    </div>
-  </div>
-
-  <div *ngIf="rfidStatus === 'outdated'" class="mb-5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm">
-    <div class="flex items-start md:items-center gap-3">
-      <i class="pi pi-refresh text-2xl text-amber-500 mt-1 md:mt-0"></i>
-      <div>
-        <h4 class="font-bold text-base">RFID Bridge Service Update Available</h4>
-        <p class="text-xs text-amber-600 mt-0.5">Your running service version is v{{runningVersion}} but version v{{expectedVersion}} is required. Please restart or update the service.</p>
-      </div>
-    </div>
-    <div class="flex gap-2">
-      <span class="px-4 py-2 bg-amber-600 text-white font-semibold text-xs rounded-lg transition text-center flex items-center gap-1.5 cursor-help" pTooltip="Pull the latest commit and restart the service inside the rfid-service folder.">
-        <i class="pi pi-info-circle"></i> Update to v{{expectedVersion}}
-      </span>
-    </div>
-  </div>
-
-  <!-- Header / Toolbar -->
-  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-    <div>
-      <h1 class="text-3xl font-extrabold text-slate-800 tracking-tight flex items-center gap-2">
-        <i class="pi pi-database text-rose-600 text-3xl"></i>
-        Blood Bank Stock Control
-      </h1>
-      <p class="text-sm text-slate-500 mt-1">Manage physical blood bag stock levels and assign tags via RFID scans</p>
-    </div>
-    
-    <div class="flex flex-wrap gap-3">
-      <!-- Local RFID Connection Status Indicator -->
-      <div 
-        class="flex items-center gap-2 px-3 py-2 rounded-lg border text-xs font-semibold"
-        [ngClass]="isScannerConnected ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-rose-50 border-rose-200 text-rose-700'"
-      >
-        <span class="relative flex h-2 w-2">
-          <span 
-            class="animate-ping absolute inline-flex h-full w-full rounded-full opacity-75"
-            [ngClass]="isScannerConnected ? 'bg-emerald-400' : 'bg-rose-400'"
-          ></span>
-          <span 
-            class="relative inline-flex rounded-full h-2 w-2"
-            [ngClass]="isScannerConnected ? 'bg-emerald-500' : 'bg-rose-500'"
-          ></span>
-        </span>
-        RFID Listener: {{ isScannerConnected ? 'ONLINE' : 'OFFLINE' }}
-      </div>
-
-      <p-button 
-        label="Register Blood Bag" 
-        icon="pi pi-plus" 
-        styleClass="p-button-danger shadow-md transition hover:scale-105"
-        (click)="openRegisterDialog()"
-      ></p-button>
-
-      <p-button 
-        label="Scan to Dispatch" 
-        icon="pi pi-sign-out" 
-        styleClass="p-button-outlined p-button-danger shadow-sm transition hover:scale-105"
-        (click)="openDispatchDialog()"
-      ></p-button>
-    </div>
-  </div>
-
-  <!-- Dashboard Overview Cards -->
-  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-4 mb-8">
-    <div *ngFor="let group of ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']" 
-         class="bg-white rounded-xl shadow-sm border border-slate-100 p-4 flex flex-col items-center justify-center transition duration-200 hover:shadow-md hover:-translate-y-0.5">
-      <div class="text-2xl font-black text-rose-600 mb-1">{{ group }}</div>
-      <div class="text-sm text-slate-400 font-medium">Bags In Stock</div>
-      <div class="text-2xl font-bold text-slate-700 mt-2">
-        <span *ngIf="isLoading"><i class="pi pi-spin pi-spinner text-slate-300"></i></span>
-        <span *ngIf="!isLoading">{{ getGroupCount(group) }}</span>
+        <div class="text-sm font-semibold text-amber-900 dark:text-amber-200">RFID Bridge Update Available (v{{ runningVersion }} → v{{ expectedVersion }})</div>
+        <div class="text-xs text-amber-700 dark:text-amber-300">Restart or update <span class="font-mono">rfid-service</span> to v{{ expectedVersion }}.</div>
       </div>
     </div>
   </div>
 
-  <!-- Blood Components Summary List -->
-  <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
-      <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
-        <i class="pi pi-info-circle text-blue-500"></i>
-        Total Inventory Breakdown
-      </h3>
-      <div *ngIf="isLoading" class="space-y-3">
-        <p-skeleton width="100%" height="2rem"></p-skeleton>
-        <p-skeleton width="100%" height="2rem"></p-skeleton>
-        <p-skeleton width="100%" height="2rem"></p-skeleton>
-      </div>
-      <div *ngIf="!isLoading && componentStats.length === 0" class="text-slate-400 text-sm py-4 text-center">
-        No items in stock.
-      </div>
-      <div *ngIf="!isLoading && componentStats.length > 0" class="space-y-4">
-        <div *ngFor="let component of componentStats" class="flex justify-between items-center py-2 border-b border-slate-50 last:border-0">
-          <span class="text-sm font-semibold text-slate-600">{{ component.component }}</span>
-          <span class="px-3 py-1 bg-slate-100 text-slate-700 text-xs font-bold rounded-full">
-            {{ component.count }} Bag(s)
-          </span>
-        </div>
-      </div>
-    </div>
-
-    <!-- Quick Status Box / Guide -->
-    <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5 flex flex-col justify-between">
-      <div>
-        <h3 class="text-lg font-bold text-slate-800 mb-3 flex items-center gap-2">
-          <i class="pi pi-question-circle text-rose-500"></i>
-          RFID Workflow Instructions
-        </h3>
-        <ul class="text-sm text-slate-600 space-y-2 list-disc list-inside">
-          <li>Ensure the local RFID reader service is running in your terminal (`npm start` inside `rfid-test`).</li>
-          <li>Click **Register Blood Bag** and place/tap the bag tag on the RFID scanner to populate the Tag UID.</li>
-          <li>Click **Scan to Dispatch** or simply scan a registered bag's tag to quickly check it out and remove it from inventory.</li>
-        </ul>
-      </div>
-      <div class="bg-slate-50 rounded-xl p-3 border border-slate-100 flex items-center justify-between text-xs mt-4">
-        <span class="text-slate-500 font-medium">Reader Port Connection:</span>
-        <span class="font-bold" [ngClass]="isScannerConnected ? 'text-emerald-600' : 'text-rose-600'">
-          {{ isScannerConnected ? 'ws://localhost:8080 (Connected)' : 'ws://localhost:8080 (Not Running)' }}
-        </span>
-      </div>
-    </div>
-  </div>
-
-  <!-- Datatable Component -->
-  <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
-    <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-      <h3 class="text-lg font-bold text-slate-800">Inventory Stock Table</h3>
-      <span class="p-input-icon-left w-full sm:w-80">
-        <i class="pi pi-search"></i>
-        <input 
-          pInputText 
-          type="text" 
-          placeholder="Global Search (RFID, Component...)" 
-          class="w-full p-inputtext-sm rounded-lg"
-          (input)="onGlobalFilter(dt, $event)"
-        />
-      </span>
-    </div>
-
-    <p-table 
-      #dt 
-      [value]="filteredBloodbags" 
-      [rows]="10" 
-      [paginator]="true" 
-      [loading]="isLoading" 
-      [rowHover]="true"
-      responsiveLayout="scroll"
-      [globalFilterFields]="['bloodBagId', 'bloodGroup', 'bloodcomponent']"
-      currentPageReportTemplate="Showing {first} to {last} of {totalRecords} blood bags" 
-      [showCurrentPageReport]="true"
-      styleClass="p-datatable-striped"
+  <!-- SLIM ATTRACTIVE 8-GROUP STOCK CARDS -->
+  <div class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-1.5">
+    <button
+      *ngFor="let group of ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']"
+      type="button"
+      (click)="toggleGroupFilter(group)"
+      class="relative overflow-hidden rounded-xl border px-3 py-2.5 flex items-center justify-between cursor-pointer transition-all duration-150 text-left shadow-sm hover:shadow-md"
+      [ngClass]="selectedGroupFilter === group
+        ? 'bg-gradient-to-br from-[#991B1B] to-[#7A2626] border-[#7F1D1D] text-white ring-2 ring-rose-200 dark:ring-rose-900/60'
+        : 'bg-gradient-to-br from-white to-rose-50/40 dark:from-[#222836] dark:to-[#2b1f26] border-slate-200/90 dark:border-slate-600/60 hover:border-rose-300 dark:hover:border-rose-600/70'"
     >
-      <ng-template pTemplate="header">
-        <tr class="bg-red-700 text-white text-left text-m font-semibold">
-          <th pSortableColumn="bloodBagId" class="!px-5 !py-3 whitespace-nowrap text-white">RFID Tag UID <p-sortIcon field="bloodBagId"></p-sortIcon></th>
-          <th pSortableColumn="bloodGroup" class="!px-5 !py-3 whitespace-nowrap text-white">Blood Group <p-sortIcon field="bloodGroup"></p-sortIcon></th>
-          <th pSortableColumn="bloodcomponent" class="!px-5 !py-3 whitespace-nowrap text-white">Blood Component <p-sortIcon field="bloodcomponent"></p-sortIcon></th>
-          <th pSortableColumn="volume" class="!px-5 !py-3 whitespace-nowrap text-white">Volume (ml) <p-sortIcon field="volume"></p-sortIcon></th>
-          <th pSortableColumn="expiryDate" class="!px-5 !py-3 whitespace-nowrap text-white">Expiry Date <p-sortIcon field="expiryDate"></p-sortIcon></th>
-          <th pSortableColumn="createdAt" class="!px-5 !py-3 whitespace-nowrap text-white">Added On <p-sortIcon field="createdAt"></p-sortIcon></th>
-          <th class="!px-5 !py-3 whitespace-nowrap text-center text-white">Actions</th>
-        </tr>
-      </ng-template>
-
-      <!-- Skeleton Loading Rows -->
-      <ng-template pTemplate="loadingbody">
-        <tr *ngFor="let item of skeletonData">
-          <td><p-skeleton width="70%"></p-skeleton></td>
-          <td><p-skeleton width="40%"></p-skeleton></td>
-          <td><p-skeleton width="80%"></p-skeleton></td>
-          <td><p-skeleton width="50%"></p-skeleton></td>
-          <td><p-skeleton width="60%"></p-skeleton></td>
-          <td><p-skeleton width="60%"></p-skeleton></td>
-          <td class="flex justify-center gap-2"><p-skeleton width="2rem" height="2rem"></p-skeleton></td>
-        </tr>
-      </ng-template>
-
-      <!-- Empty State -->
-      <ng-template pTemplate="emptymessage">
-        <tr>
-          <td colspan="7" class="text-center p-8 text-slate-400">
-            <i class="pi pi-box text-3xl mb-2 block"></i>
-            No blood bags found in inventory.
-          </td>
-        </tr>
-      </ng-template>
-
-      <!-- Table Body Rows -->
-      <ng-template pTemplate="body" let-bag let-rowIndex="rowIndex">
-        <tr [className]="stripe(rowIndex) + ' border-b border-slate-50 transition duration-150 hover:bg-slate-50/50'">
-          <td class="p-4">
-            <span class="font-mono text-sm font-semibold text-slate-600 bg-slate-100 px-2.5 py-1 rounded">
-              {{ bag.bloodBagId || 'No RFID Assigned' }}
-            </span>
-          </td>
-          <td class="p-4">
-            <span class="text-base font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100">
-              {{ bag.bloodGroup }}
-            </span>
-          </td>
-          <td class="p-4 font-semibold text-slate-700">{{ bag.bloodcomponent }}</td>
-          <td class="p-4 font-semibold text-slate-600">{{ bag.volume ? bag.volume + ' ml' : '--' }}</td>
-          <td class="p-4 font-medium text-slate-500">{{ bag.expiryDate | date:'mediumDate' }}</td>
-          <td class="p-4 font-medium text-slate-400">{{ bag.createdAt | date:'short' }}</td>
-          <td class="p-4 flex justify-center gap-2">
-            <button 
-              pButton 
-              type="button" 
-              icon="pi pi-trash" 
-              class="p-button-text p-button-danger p-button-sm rounded-full" 
-              pTooltip="Remove bag from inventory" 
-              tooltipPosition="top"
-              (click)="confirmDelete(bag)"
-            ></button>
-          </td>
-        </tr>
-      </ng-template>
-    </p-table>
-  </div>
-</div>
-
-<!-- =======================================================================
-     DIALOG: REGISTER NEW BLOOD BAG
-     ======================================================================= -->
-<p-dialog 
-  [(visible)]="registerDialog" 
-  [style]="{ width: '480px' }" 
-  header="Register New Blood Bag" 
-  [modal]="true" 
-  styleClass="p-fluid"
->
-  <ng-template pTemplate="content">
-    <div class="space-y-5 pt-3">
-      
-      <!-- RFID Card Assignment Area -->
-      <div class="p-4 rounded-xl border border-dashed flex flex-col justify-center transition duration-200"
-           [ngClass]="isScanningForRegister ? 'bg-amber-50/50 border-amber-300' : 'bg-slate-50/50 border-slate-200'">
-        <div class="flex flex-col items-center justify-center mb-3">
-          <i class="pi pi-tablet text-3xl mb-2 text-slate-500 animate-pulse" *ngIf="isScanningForRegister"></i>
-          <i class="pi pi-credit-card text-3xl mb-2 text-slate-400" *ngIf="!isScanningForRegister"></i>
-          <p class="text-sm text-center font-medium text-slate-600">
-            {{ isScanningForRegister ? 'Waiting for RFID scan...' : 'RFID Tag Association' }}
-          </p>
-        </div>
-
-        <div class="space-y-3">
-          <div>
-            <label for="bloodBagId" class="block text-xs font-bold text-slate-500 mb-1">RFID Tag UID (Manual or Scanned)</label>
-            <div class="flex gap-2">
-              <input 
-                pInputText 
-                id="bloodBagId" 
-                [(ngModel)]="newBag.bloodBagId" 
-                placeholder="Scan tag or enter manually" 
-                class="p-inputtext-sm rounded-lg flex-1 font-mono text-sm"
-              />
-              <p-button 
-                [icon]="isScanningForRegister ? 'pi pi-times' : 'pi pi-wifi'" 
-                [styleClass]="isScanningForRegister ? 'p-button-warning' : 'p-button-secondary'"
-                (click)="toggleRegisterScanner()"
-                pTooltip="Scan from reader"
-                tooltipPosition="top"
-                class="w-10 h-10 p-0"
-              ></p-button>
-            </div>
+      <div class="flex items-center gap-2">
+        <span
+          class="w-8 h-8 rounded-lg flex items-center justify-center text-xs font-extrabold tracking-tight shrink-0"
+          [ngClass]="selectedGroupFilter === group
+            ? 'bg-white/20 text-white'
+            : getGroupCount(group) > 0
+              ? 'bg-[#991B1B] text-white shadow-xs'
+              : 'bg-rose-50 dark:bg-rose-950/60 text-[#991B1B] dark:text-white border border-rose-200/70 dark:border-rose-700/60'"
+        >
+          {{ group }}
+        </span>
+        <div class="leading-tight">
+          <div class="text-[11px] font-medium" [ngClass]="selectedGroupFilter === group ? 'text-rose-100' : 'text-slate-400 dark:text-slate-300'">
+            Stock
+          </div>
+          <div *ngIf="store.loadingStats" class="mt-0.5">
+            <span class="hv-shimmer block h-3 w-12 rounded"></span>
+          </div>
+          <div *ngIf="!store.loadingStats" class="text-xs font-semibold" [ngClass]="selectedGroupFilter === group ? 'text-white' : (getGroupCount(group) > 0 ? 'text-emerald-600 dark:text-emerald-400' : 'text-slate-400 dark:text-white')">
+            {{ getGroupCount(group) > 0 ? 'Available' : 'Empty' }}
           </div>
         </div>
       </div>
 
-      <!-- Blood Group Dropdown -->
-      <div>
-        <label for="bloodGroup" class="block text-sm font-bold text-slate-700 mb-1.5">Blood Group</label>
-        <p-dropdown 
-          id="bloodGroup" 
-          [options]="bloodGroups" 
-          [(ngModel)]="newBag.bloodGroup" 
-          placeholder="Select Blood Group"
-          class="rounded-lg"
-        ></p-dropdown>
+      <div
+        class="text-xl font-extrabold tabular-nums leading-none"
+        [ngClass]="selectedGroupFilter === group ? 'text-white' : (getGroupCount(group) > 0 ? 'text-slate-900 dark:text-white' : 'text-slate-300 dark:text-white')"
+      >
+        <span *ngIf="store.loadingStats" class="hv-shimmer inline-block h-6 w-7 rounded-md"></span>
+        <span *ngIf="!store.loadingStats">{{ getGroupCount(group) }}</span>
+      </div>
+    </button>
+  </div>
+
+  <!-- INVENTORY CELL TEMPLATES -->
+  <ng-template #groupTpl let-row>
+    <span class="text-xs font-bold text-rose-700 dark:text-rose-300 bg-rose-50 dark:bg-rose-950/50 px-2 py-0.5 rounded border border-rose-200 dark:border-rose-800/50">
+      {{ row.bloodGroup }}
+    </span>
+  </ng-template>
+
+  <ng-template #statusTpl let-row>
+    <span
+      class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+      [ngClass]="row.status === 'dispatched'
+        ? 'bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/50'
+        : row.status === 'in_testing'
+          ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/50'
+          : 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/50'"
+    >
+      <i
+        class="pi !text-[10px] leading-none"
+        [ngClass]="row.status === 'dispatched' ? 'pi-sign-out' : (row.status === 'in_testing' ? 'pi-sliders-h' : 'pi-check-circle')"
+      ></i>
+      <span>{{ row.status === 'dispatched' ? 'Out of Stock' : (row.status === 'in_testing' ? 'In Testing' : 'In Stock') }}</span>
+    </span>
+  </ng-template>
+
+  <!-- AUDIT NOTE CELL TEMPLATE -->
+  <ng-template #noteTpl let-row>
+    <button
+      *ngIf="row.notes; else noNote"
+      type="button"
+      (click)="openNoteModal(row)"
+      class="w-full text-left truncate text-sm text-slate-700 dark:text-slate-200 hover:text-[#991B1B] dark:hover:text-rose-300 hover:underline bg-transparent border-0 p-0 cursor-pointer"
+      pTooltip="Click to view full note"
+      tooltipPosition="left"
+    >
+      {{ row.notes }}
+    </button>
+    <ng-template #noNote><span class="text-slate-400">—</span></ng-template>
+  </ng-template>
+
+  <!-- SINGLE REUSABLE DATA GRID WITH CAPSULE TABS IN HEADER -->
+  <app-data-grid
+    [columns]="activeGridColumns"
+    [data]="activeBucket.items"
+    [loading]="activeBucket.loading"
+    [loadingMore]="activeBucket.loadingMore"
+    [hasMore]="activeBucket.hasMore"
+    [serverSide]="true"
+    [clickableRows]="true"
+    searchPlaceholder="Search RFID UID, group, component..."
+    [emptyMessage]="activeGridEmptyMessage"
+    maxHeight="calc(100vh - 330px)"
+    (searchChange)="onGridSearch($event)"
+    (sortChange)="onGridSort($event)"
+    (loadMore)="onGridLoadMore()"
+    (rowClick)="openBagDetailModal($event)"
+  >
+    <!-- Capsule Tab Switcher + RFID Status Pill (Left side of Grid Header) -->
+    <div grid-tabs class="flex flex-wrap items-center gap-2.5">
+      <div class="relative grid grid-cols-2 p-1 rounded-full bg-slate-100 dark:bg-[#1B212D] border border-slate-200 dark:border-slate-600/60 min-w-[270px]">
+        <span
+          aria-hidden="true"
+          class="hv-tab-pill pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full bg-white dark:bg-[#2E3647] shadow-xs"
+          [style.transform]="activeTab === 'out_of_stock' ? 'translateX(100%)' : 'translateX(0%)'"
+        ></span>
+        <button
+          type="button"
+          (click)="switchTab('in_stock')"
+          class="relative z-10 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer border-0 bg-transparent inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+          [ngClass]="activeTab === 'in_stock' ? 'text-[#991B1B] dark:text-rose-300' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+        >
+          <i class="pi pi-box !text-[11px] leading-none"></i>
+          <span>In Stock ({{ store.inStock.totalCount }})</span>
+        </button>
+        <button
+          type="button"
+          (click)="switchTab('out_of_stock')"
+          class="relative z-10 px-3 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer border-0 bg-transparent inline-flex items-center justify-center gap-1.5 whitespace-nowrap"
+          [ngClass]="activeTab === 'out_of_stock' ? 'text-[#991B1B] dark:text-rose-300' : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'"
+        >
+          <i class="pi pi-sign-out !text-[11px] leading-none"></i>
+          <span>Out Of Stock ({{ store.outOfStock.totalCount }})</span>
+        </button>
       </div>
 
-      <!-- Blood Component Dropdown -->
-      <div>
-        <label for="bloodcomponent" class="block text-sm font-bold text-slate-700 mb-1.5">Blood Component</label>
-        <p-dropdown 
-          id="bloodcomponent" 
-          [options]="bloodComponents" 
-          [(ngModel)]="newBag.bloodcomponent" 
-          placeholder="Select Component type"
-          class="rounded-lg"
-        ></p-dropdown>
+      <div
+        class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-full border text-xs font-semibold whitespace-nowrap"
+        [ngClass]="isScannerConnected ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800/50 text-emerald-700 dark:text-emerald-300' : 'bg-slate-100 dark:bg-[#232936] border-slate-200 dark:border-slate-600/60 text-slate-600 dark:text-slate-200'"
+      >
+        <span class="h-2 w-2 rounded-full shrink-0" [ngClass]="isScannerConnected ? 'bg-emerald-500' : 'bg-rose-500'"></span>
+        <span>RFID {{ isScannerConnected ? 'Online' : 'Offline' }}</span>
       </div>
-
-      <!-- Volume Input -->
-      <div>
-        <label for="volume" class="block text-sm font-bold text-slate-700 mb-1.5">Volume (ml)</label>
-        <input 
-          pInputText 
-          id="volume" 
-          type="number" 
-          [(ngModel)]="newBag.volume" 
-          placeholder="e.g. 350 or 450" 
-          class="p-inputtext-sm rounded-lg"
-        />
-      </div>
-
-      <!-- Expiry Date Datepicker -->
-      <div>
-        <label for="expiryDate" class="block text-sm font-bold text-slate-700 mb-1.5">Expiry Date</label>
-        <p-datepicker 
-          id="expiryDate" 
-          [(ngModel)]="newBag.expiryDate" 
-          placeholder="Select expiration date"
-          [showIcon]="true"
-          class="rounded-lg"
-        ></p-datepicker>
-      </div>
-
     </div>
-  </ng-template>
 
-  <ng-template pTemplate="footer">
-    <p-button 
-      label="Cancel" 
-      icon="pi pi-times" 
-      styleClass="p-button-text p-button-secondary" 
-      (click)="registerDialog = false"
-    ></p-button>
-    <p-button 
-      label="Register Bag" 
-      icon="pi pi-check" 
-      styleClass="p-button-danger" 
-      [disabled]="isSaving || !newBag.bloodGroup || !newBag.bloodcomponent"
-      (click)="saveBloodBag()"
-    ></p-button>
-  </ng-template>
-</p-dialog>
+    <!-- Grid Header Actions (Right side): Register/Dispatch -->
+    <div grid-actions class="flex flex-wrap items-center gap-2">
+      <button
+        type="button"
+        (click)="openRegisterDialog()"
+        class="h-9 px-3.5 rounded-lg text-xs font-semibold border-0 bg-[#B44343] hover:bg-[#9F3636] text-white transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+      >
+        <i class="pi pi-plus text-xs"></i>
+        <span>Register Bag</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="openDispatchDialog()"
+        class="h-9 px-3.5 rounded-lg text-xs font-semibold border border-slate-200 dark:border-slate-600/60 bg-white dark:bg-[#2A3140] hover:bg-slate-50 dark:hover:bg-[#323A4B] text-slate-700 dark:text-slate-100 transition cursor-pointer inline-flex items-center gap-1.5 whitespace-nowrap"
+      >
+        <i class="pi pi-sign-out text-xs"></i>
+        <span>Scan to Dispatch</span>
+      </button>
+    </div>
+  </app-data-grid>
+</div>
 
 <!-- =======================================================================
-     DIALOG: SCAN TO DISPATCH / REMOVE BAG
+     CUSTOM MODAL: BAG DETAILS & AUDIT HISTORY (Summary + Latest-First Logs)
      ======================================================================= -->
-<p-dialog 
-  [(visible)]="dispatchDialog" 
-  [style]="{ width: '480px' }" 
-  header="RFID Stock Dispatcher" 
-  [modal]="true" 
-  [closable]="true"
-  (onHide)="closeDispatchDialog()"
+<div
+  *ngIf="selectedBagDetail"
+  class="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/50 backdrop-blur-[2px]"
+  [ngClass]="isClosingBagDetail ? 'hv-modal-backdrop-out' : 'hv-modal-backdrop'"
 >
-  <div class="flex flex-col items-center justify-center p-6 space-y-4">
-    
-    <!-- IF NO BAG SCANNED/LOADED YET -->
-    <ng-container *ngIf="!scannedDispatchBag">
-      <div class="relative flex h-16 w-16 items-center justify-center rounded-full bg-rose-50 text-rose-500">
-        <i class="pi pi-sign-out text-4xl animate-pulse"></i>
+  <div
+    class="my-auto w-full max-w-3xl rounded-2xl bg-white dark:bg-[#232936] border border-slate-200 dark:border-slate-600/70 shadow-2xl overflow-hidden"
+    [ngClass]="isClosingBagDetail ? 'hv-modal-card-out' : 'hv-modal-card'"
+  >
+    <!-- Header: Single Icon + Single Heading -->
+    <div class="flex items-center justify-between px-5 py-3.5 border-b border-rose-100 dark:border-slate-600/60 bg-gradient-to-r from-rose-50/80 via-white to-white dark:from-rose-950/40 dark:via-[#232936] dark:to-[#232936]">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#B44343] to-[#8A2424] text-white shadow-sm flex items-center justify-center shrink-0">
+          <i class="pi pi-history !text-sm"></i>
+        </div>
+        <h2 class="!text-xl font-bold text-slate-900 dark:text-slate-100 m-0 truncate">Audit Logs</h2>
       </div>
-      
-      <div class="text-center">
-        <h3 class="text-lg font-bold text-slate-800">Scan Bag to Dispatch</h3>
-        <p class="text-sm text-slate-500 mt-1">Tap the blood bag's RFID card on the scanner to load its details for dispatch.</p>
-      </div>
+      <button
+        type="button"
+        (click)="closeBagDetailModal()"
+        aria-label="Close bag details"
+        class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-700/60 border-0 bg-transparent cursor-pointer transition-colors shrink-0"
+      >
+        <i class="pi pi-times text-sm"></i>
+      </button>
+    </div>
 
-      <!-- Active scan indicator box -->
-      <div class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 flex flex-col items-center justify-center gap-2">
-        <div class="flex items-center gap-2 text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full border border-amber-100">
-          <i class="pi pi-spin pi-spinner"></i>
-          Awaiting Scan...
+    <div class="p-4 space-y-2">
+      <!-- SECTION 1: CLEAN INLINE SUMMARY (only available fields shown) -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-600/60 bg-slate-50/70 dark:bg-[#1B212D] px-4 py-3 flex flex-wrap items-center gap-x-6 gap-y-2.5">
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Status:</span>
+          <span
+            class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold border"
+            [ngClass]="selectedBagDetail.status === 'dispatched'
+              ? 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/60'
+              : selectedBagDetail.status === 'in_testing'
+                ? 'bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/60'
+                : 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60'"
+          >
+            <i
+              class="pi !text-[10px] leading-none"
+              [ngClass]="selectedBagDetail.status === 'dispatched' ? 'pi-sign-out' : (selectedBagDetail.status === 'in_testing' ? 'pi-sliders-h' : 'pi-check-circle')"
+            ></i>
+            <span>{{ bagDetailSummary.status }}</span>
+          </span>
         </div>
-        <span class="text-xs text-slate-400 font-medium">Place tag on ACR1281U RFID reader</span>
-      </div>
 
-      <!-- Manual UID Input Option -->
-      <div class="w-full pt-2">
-        <div class="text-xs font-bold text-slate-500 mb-1.5 text-left">OR Enter RFID UID Manually:</div>
-        <div class="flex gap-2">
-          <input 
-            pInputText 
-            [(ngModel)]="manualDispatchRfid" 
-            placeholder="Enter RFID UID" 
-            class="p-inputtext-sm rounded-lg flex-1 font-mono text-sm"
-          />
-          <p-button 
-            label="Load Bag" 
-            icon="pi pi-search" 
-            styleClass="p-button-secondary p-button-sm w-28"
-            [disabled]="!manualDispatchRfid"
-            (click)="dispatchManual()"
-          ></p-button>
+        <div *ngIf="bagDetailSummary.lastAction" class="flex items-center gap-1.5 text-xs">
+          <span class="text-slate-500 dark:text-slate-400">Last Action:</span>
+          <span class="font-semibold text-slate-900 dark:text-slate-100">{{ bagDetailSummary.lastAction }}</span>
         </div>
-      </div>
-    </ng-container>
 
-    <!-- IF BAG IS LOADED (CONFIRMATION VIEW) -->
-    <ng-container *ngIf="scannedDispatchBag">
-      <div class="relative flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-500">
-        <i class="pi pi-check-circle text-4xl"></i>
-      </div>
-      
-      <div class="text-center">
-        <h3 class="text-lg font-bold text-slate-800">Verify Bag Details</h3>
-        <p class="text-xs text-slate-500 mt-1">Confirm that this is the correct blood bag you want to dispatch.</p>
-      </div>
+        <div *ngIf="bagDetailSummary.patientName" class="flex items-center gap-1.5 text-xs">
+          <span class="text-slate-500 dark:text-slate-400">Patient:</span>
+          <span class="font-semibold text-slate-900 dark:text-slate-100">{{ bagDetailSummary.patientName }}</span>
+        </div>
 
-      <!-- Detailed Info Card -->
-      <div class="w-full bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5 text-sm">
-        <div class="flex justify-between border-b border-slate-200/60 pb-2">
-          <span class="text-slate-400 font-medium">RFID Tag UID:</span>
-          <span class="font-mono font-bold text-slate-700 bg-slate-200 px-2 py-0.5 rounded text-xs">{{ scannedDispatchBag.bloodBagId }}</span>
+        <div *ngIf="bagDetailSummary.uhid" class="flex items-center gap-1.5 text-xs">
+          <span class="text-slate-500 dark:text-slate-400">UHID:</span>
+          <span class="font-mono font-semibold text-slate-900 dark:text-slate-100">{{ bagDetailSummary.uhid }}</span>
         </div>
-        <div class="flex justify-between border-b border-slate-200/60 pb-2">
-          <span class="text-slate-400 font-medium">Blood Group:</span>
-          <span class="font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded border border-rose-100 text-xs">{{ scannedDispatchBag.bloodGroup }}</span>
-        </div>
-        <div class="flex justify-between border-b border-slate-200/60 pb-2">
-          <span class="text-slate-400 font-medium">Component Type:</span>
-          <span class="font-semibold text-slate-700">{{ scannedDispatchBag.bloodcomponent }}</span>
-        </div>
-        <div class="flex justify-between border-b border-slate-200/60 pb-2">
-          <span class="text-slate-400 font-medium">Volume:</span>
-          <span class="font-semibold text-slate-600">{{ scannedDispatchBag.volume ? scannedDispatchBag.volume + ' ml' : '--' }}</span>
-        </div>
-        <div class="flex justify-between">
-          <span class="text-slate-400 font-medium">Expiry Date:</span>
-          <span class="font-medium text-slate-600">{{ scannedDispatchBag.expiryDate | date:'mediumDate' }}</span>
+
+        <div *ngIf="bagDetailSummary.haemovigilId" class="flex items-center gap-1.5 text-xs">
+          <span class="text-slate-500 dark:text-slate-400">Haemovigil Id:</span>
+          <span class="font-mono font-semibold text-slate-900 dark:text-slate-100">{{ bagDetailSummary.haemovigilId }}</span>
         </div>
       </div>
 
-      <div class="flex w-full gap-3 mt-2">
-        <p-button 
-          label="Clear / Rescan" 
-          icon="pi pi-refresh" 
-          styleClass="p-button-outlined p-button-secondary flex-1" 
-          (click)="clearDispatchBag()"
-        ></p-button>
-        <p-button 
-          label="Confirm Dispatch" 
-          icon="pi pi-check" 
-          styleClass="p-button-danger flex-1" 
-          (click)="executeDispatch()"
-        ></p-button>
+      <!-- SECTION 2: AUDIT LOGS GRID (LATEST FIRST) -->
+      <div class="rounded-xl border border-slate-200 dark:border-slate-600/70 overflow-hidden">
+          <div class="max-h-64 overflow-y-auto hv-grid-scroll">
+            <table class="w-full border-collapse text-left">
+              <thead class="sticky top-0 z-10 bg-[#B44343] dark:bg-[#8B3232] text-white text-[11px] tracking-wide">
+                <tr>
+                  <th class="px-3.5 py-2.5 font-semibold">Date & Time</th>
+                  <th class="px-3.5 py-2.5 font-semibold">Action</th>
+                  <th *ngIf="bagDetailHasPatient" class="px-3.5 py-2.5 font-semibold">Patient</th>
+                  <th class="px-3.5 py-2.5 font-semibold">Performed By</th>
+                  <th class="px-3.5 py-2.5 font-semibold">Notes</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-slate-100 dark:divide-slate-700/60 text-xs">
+                <tr *ngIf="isLoadingBagDetailLogs">
+                  <td [attr.colspan]="bagDetailHasPatient ? 5 : 4" class="p-3">
+                    <span class="hv-shimmer block h-7 rounded-lg"></span>
+                  </td>
+                </tr>
+                <tr *ngIf="!isLoadingBagDetailLogs && bagDetailLogs.length === 0">
+                  <td [attr.colspan]="bagDetailHasPatient ? 5 : 4" class="px-3.5 py-6 text-center text-slate-400 dark:text-slate-300">
+                    No audit logs recorded for this bag.
+                  </td>
+                </tr>
+                <tr
+                  *ngFor="let log of bagDetailLogs"
+                  class="even:bg-slate-50/50 dark:even:bg-slate-800/35 hover:bg-rose-50/30 dark:hover:bg-rose-950/20 text-slate-700 dark:text-slate-200 transition-colors"
+                >
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">{{ log.createdAt | date:'MMM d, y, h:mm a' }}</td>
+                  <td class="px-3.5 py-2.5 font-semibold whitespace-nowrap">{{ actionLabel(log.action) }}</td>
+                  <td *ngIf="bagDetailHasPatient" class="px-3.5 py-2.5 whitespace-nowrap">
+                    {{ log.patientName ? (log.patientName + (log.patientUHID ? ' (' + log.patientUHID + ')' : '')) : '—' }}
+                  </td>
+                  <td class="px-3.5 py-2.5 whitespace-nowrap">{{ log.performedByName || '—' }}</td>
+                  <td class="px-3.5 py-2.5 max-w-[200px]">
+                    <button
+                      *ngIf="log.notes; else noDetailNote"
+                      type="button"
+                      (click)="openNoteModal(log)"
+                      class="w-full text-left truncate text-slate-700 dark:text-slate-200 hover:text-[#991B1B] dark:hover:text-rose-300 hover:underline bg-transparent border-0 p-0 cursor-pointer"
+                    >
+                      {{ log.notes }}
+                    </button>
+                    <ng-template #noDetailNote><span class="text-slate-400">—</span></ng-template>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
       </div>
-    </ng-container>
-
+    </div>
   </div>
-  
-  <ng-template pTemplate="footer">
-    <p-button 
-      label="Close" 
-      icon="pi pi-times" 
-      styleClass="p-button-text p-button-secondary w-full" 
-      (click)="closeDispatchDialog()"
-    ></p-button>
-  </ng-template>
-</p-dialog>
+</div>
+
+<!-- FULL NOTE MODAL -->
+<div
+  *ngIf="selectedAuditNote"
+  class="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/50 backdrop-blur-[2px]"
+  [ngClass]="isClosingNote ? 'hv-modal-backdrop-out' : 'hv-modal-backdrop'"
+>
+  <div
+    class="my-auto w-full max-w-md rounded-2xl bg-white dark:bg-[#232936] border border-slate-200 dark:border-slate-600/70 shadow-2xl overflow-hidden"
+    [ngClass]="isClosingNote ? 'hv-modal-card-out' : 'hv-modal-card'"
+  >
+    <div class="flex items-center justify-between px-5 py-4 border-b border-rose-100 dark:border-slate-600/60 bg-gradient-to-r from-rose-50/80 via-white to-white dark:from-rose-950/40 dark:via-[#232936] dark:to-[#232936]">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#B44343] to-[#8A2424] text-white shadow-sm flex items-center justify-center shrink-0">
+          <i class="pi pi-file-edit text-base"></i>
+        </div>
+        <div>
+          <h3 class="!text-base font-bold text-slate-900 dark:text-slate-100 m-0 !leading-4">Audit Note</h3>
+          <p class="!text-[11px] text-slate-500 dark:text-slate-400 !m-0 mt-0.5">
+            {{ actionLabel(selectedAuditNote.action) }} • {{ selectedAuditNote.createdAt | date:'medium' }}
+          </p>
+        </div>
+      </div>
+      <button
+        type="button"
+        (click)="closeNoteModal()"
+        aria-label="Close note"
+        class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-0 bg-transparent cursor-pointer transition-colors"
+      >
+        <i class="pi pi-times text-sm"></i>
+      </button>
+    </div>
+
+    <div class="p-4">
+      <div class="rounded-xl bg-slate-50/90 dark:bg-[#1B212D] border border-slate-200/80 dark:border-slate-600/60 p-3.5 text-sm text-slate-700 dark:text-slate-100 whitespace-pre-wrap break-words max-h-60 overflow-y-auto leading-relaxed">
+        {{ selectedAuditNote.notes }}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- =======================================================================
+     CUSTOM MODAL: REGISTER NEW BLOOD BAG
+     ======================================================================= -->
+<div
+  *ngIf="registerDialog"
+  class="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/50 backdrop-blur-[2px]"
+  [ngClass]="isClosingRegister ? 'hv-modal-backdrop-out' : 'hv-modal-backdrop'"
+>
+  <div
+    class="my-auto w-full max-w-md rounded-2xl bg-white dark:bg-[#232936] border border-slate-200 dark:border-slate-600/70 shadow-2xl overflow-hidden"
+    [ngClass]="isClosingRegister ? 'hv-modal-card-out' : 'hv-modal-card'"
+  >
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-rose-100 dark:border-slate-600/60 bg-gradient-to-r from-rose-50/80 via-white to-white dark:from-rose-950/40 dark:via-[#232936] dark:to-[#232936]">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#B44343] to-[#8A2424] text-white shadow-sm flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12 2.25c-.4 0-.77.19-1 .51C9.1 5.45 5.25 10.62 5.25 14.5a6.75 6.75 0 1 0 13.5 0c0-3.88-3.85-9.05-5.75-11.74a1.22 1.22 0 0 0-1-.51Z"/>
+          </svg>
+        </div>
+        <div>
+          <h2 class="!text-base font-bold text-slate-900 dark:text-slate-100 m-0 !leading-4">Register Blood Bag</h2>
+          <p class="!text-[11px] text-slate-500 dark:text-slate-400 !m-0">Assign RFID tag and unit details</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        (click)="closeRegisterDialog()"
+        aria-label="Close modal"
+        class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-0 bg-transparent cursor-pointer"
+      >
+        <i class="pi pi-times text-sm"></i>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="px-5 py-4 space-y-4">
+      <!-- RFID Card -->
+      <div
+        class="p-3.5 rounded-xl border transition-colors"
+        [ngClass]="newBag.bloodBagId?.trim()
+          ? 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-800/60'
+          : (isScanningForRegister ? 'bg-amber-50/70 dark:bg-amber-950/30 border-amber-300 dark:border-amber-800/60' : 'bg-slate-50 dark:bg-[#1B212D] border-slate-200 dark:border-slate-600/60')"
+      >
+        <div class="flex items-center justify-between mb-1.5">
+          <label for="bloodBagId" class="text-xs font-semibold text-slate-700 dark:text-slate-300">
+            RFID Tag UID <span class="text-rose-600 dark:text-rose-400">*</span>
+          </label>
+          <span *ngIf="newBag.bloodBagId?.trim()" class="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+            <i class="pi pi-check-circle text-[10px]"></i> Scanned
+          </span>
+          <span *ngIf="!newBag.bloodBagId?.trim() && isScanningForRegister" class="inline-flex items-center gap-1 text-[11px] font-semibold text-amber-700 dark:text-amber-300">
+            <i class="pi pi-spin pi-spinner text-[10px]"></i> Waiting for scan...
+          </span>
+        </div>
+        <div class="flex gap-2">
+          <div class="relative flex-1 flex items-center">
+            <input
+              id="bloodBagId"
+              type="text"
+              [(ngModel)]="newBag.bloodBagId"
+              placeholder="Scan tag or enter UID"
+              class="w-full px-3 py-2 pr-8 rounded-lg border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#1B212D] font-mono text-sm placeholder:text-xs text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 outline-none focus:border-[#991B1B]"
+            />
+            <button
+              *ngIf="newBag.bloodBagId"
+              type="button"
+              (click)="newBag.bloodBagId = ''; isScanningForRegister = true"
+              aria-label="Clear UID"
+              class="absolute right-2.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 bg-transparent border-0 cursor-pointer p-0.5"
+            >
+              <i class="pi pi-times text-xs"></i>
+            </button>
+          </div>
+          <button
+            *ngIf="!newBag.bloodBagId?.trim()"
+            type="button"
+            (click)="toggleRegisterScanner()"
+            class="px-3 py-2 rounded-lg border text-xs font-semibold cursor-pointer transition-colors inline-flex items-center gap-1.5"
+            [ngClass]="isScanningForRegister
+              ? 'bg-amber-500 border-amber-600 text-white'
+              : 'bg-white dark:bg-[#2A3140] border-slate-200 dark:border-slate-600/70 text-slate-700 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-[#323A4B]'"
+          >
+            <i class="pi text-xs" [ngClass]="isScanningForRegister ? 'pi-times' : 'pi-wifi'"></i>
+            <span>{{ isScanningForRegister ? 'Stop' : 'Scan' }}</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Blood Group & Component (PrimeNG Dropdowns) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="bloodGroup" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Blood Group <span class="text-rose-600 dark:text-rose-400">*</span>
+          </label>
+          <p-dropdown
+            id="bloodGroup"
+            [options]="bloodGroups"
+            [(ngModel)]="newBag.bloodGroup"
+            placeholder="Select Group"
+            appendTo="body"
+            styleClass="w-full"
+          ></p-dropdown>
+        </div>
+
+        <div>
+          <label for="bloodcomponent" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
+            Component <span class="text-rose-600 dark:text-rose-400">*</span>
+          </label>
+          <p-dropdown
+            id="bloodcomponent"
+            [options]="bloodComponents"
+            [(ngModel)]="newBag.bloodcomponent"
+            placeholder="Select Component"
+            appendTo="body"
+            styleClass="w-full"
+          ></p-dropdown>
+        </div>
+      </div>
+
+      <!-- Volume & Expiry (PrimeNG DatePicker) -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div>
+          <label for="volume" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Volume (ml)</label>
+          <input
+            id="volume"
+            type="number"
+            [(ngModel)]="newBag.volume"
+            placeholder="e.g. 350"
+            min="0"
+            class="w-full px-3 py-2 text-sm placeholder:text-xs rounded-lg border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#1B212D] text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 outline-none focus:border-[#991B1B]"
+          />
+        </div>
+        <div>
+          <label for="expiryDate" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Expiry Date</label>
+          <p-datepicker
+            id="expiryDate"
+            [(ngModel)]="newBag.expiryDate"
+            [minDate]="minExpiryDate"
+            dateFormat="M dd, yy"
+            placeholder="Select date"
+            [showIcon]="true"
+            appendTo="body"
+            styleClass="w-full"
+            inputStyleClass="w-full text-sm placeholder:text-xs"
+          ></p-datepicker>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal Footer -->
+    <div class="flex justify-end px-5 py-3.5 border-t border-slate-200 dark:border-slate-600/60 bg-slate-50/70 dark:bg-[#1C212C]">
+      <button
+        type="button"
+        (click)="saveBloodBag()"
+        [disabled]="isSaving || !newBag.bloodBagId?.trim() || !newBag.bloodGroup || !newBag.bloodcomponent"
+        class="px-5 py-2 rounded-lg text-xs font-semibold border-0 bg-[#991B1B] hover:bg-[#7F1D1D] text-white disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer inline-flex items-center gap-1.5"
+      >
+        <i *ngIf="isSaving" class="pi pi-spin pi-spinner !text-xs"></i>
+        <i *ngIf="!isSaving" class="pi pi-check !text-xs"></i>
+        <span>{{ isSaving ? 'Registering...' : 'Register Bag' }}</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- =======================================================================
+     CUSTOM MODAL: DISPATCH BLOOD BAG (CAPSULE UI: TESTING vs PATIENT)
+     ======================================================================= -->
+<div
+  *ngIf="dispatchDialog"
+  class="fixed inset-0 z-[100] flex items-center justify-center p-4 overflow-y-auto bg-slate-900/50 backdrop-blur-[2px]"
+  [ngClass]="isClosingDispatch ? 'hv-modal-backdrop-out' : 'hv-modal-backdrop'"
+>
+  <div
+    class="my-auto w-full max-w-md rounded-2xl bg-white dark:bg-[#232936] border border-slate-200 dark:border-slate-600/70 shadow-2xl overflow-hidden"
+    [ngClass]="isClosingDispatch ? 'hv-modal-card-out' : 'hv-modal-card'"
+  >
+    <!-- Modal Header -->
+    <div class="flex items-center justify-between px-5 py-4 border-b border-rose-100 dark:border-slate-600/60 bg-gradient-to-r from-rose-50/80 via-white to-white dark:from-rose-950/40 dark:via-[#232936] dark:to-[#232936]">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-[#B44343] to-[#8A2424] text-white shadow-sm flex items-center justify-center shrink-0">
+          <i class="pi pi-sign-out text-sm"></i>
+        </div>
+        <div>
+          <h2 class="text-base font-bold text-slate-900 dark:text-slate-100 m-0 leading-tight">Dispatch Blood Bag</h2>
+          <p class="text-[11px] text-slate-500 dark:text-slate-400 m-0 mt-0.5">Send to testing or issue to a patient</p>
+        </div>
+      </div>
+      <button
+        type="button"
+        (click)="closeDispatchDialog()"
+        aria-label="Close modal"
+        class="w-8 h-8 inline-flex items-center justify-center rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border-0 bg-transparent cursor-pointer"
+      >
+        <i class="pi pi-times text-sm"></i>
+      </button>
+    </div>
+
+    <!-- Modal Body -->
+    <div class="px-5 py-4 space-y-4">
+      <!-- STEP 1: SCAN OR ENTER RFID -->
+      <ng-container *ngIf="!scannedDispatchBag">
+        <div class="p-5 rounded-xl border border-dashed border-amber-300 dark:border-amber-700/70 bg-amber-50/40 dark:bg-amber-950/20 text-center space-y-2.5">
+          <div class="w-11 h-11 rounded-full bg-amber-100 dark:bg-amber-900/50 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto">
+            <i class="pi pi-spin pi-spinner text-lg"></i>
+          </div>
+          <div class="text-sm font-semibold text-slate-800 dark:text-slate-100">Awaiting RFID Scan</div>
+          <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Tap the blood bag on your RapidRadio RRHFOEM04 reader, or enter its UID below.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Manual RFID UID Lookup</label>
+          <div class="flex gap-2">
+            <input
+              type="text"
+              [(ngModel)]="manualDispatchRfid"
+              (keyup.enter)="dispatchManual()"
+              placeholder="Enter RFID UID"
+              class="flex-1 px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#1B212D] font-mono text-sm placeholder:text-xs text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 outline-none focus:border-[#991B1B]"
+            />
+            <button
+              type="button"
+              [disabled]="!manualDispatchRfid"
+              (click)="dispatchManual()"
+              class="px-3.5 py-2 rounded-lg border-0 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white text-xs font-semibold disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5"
+            >
+              <i class="pi pi-search text-xs"></i>
+              <span>Load Bag</span>
+            </button>
+          </div>
+        </div>
+      </ng-container>
+
+      <!-- STEP 2: BAG LOADED + CAPSULE DESTINATION + PATIENT SELECT -->
+      <ng-container *ngIf="scannedDispatchBag">
+        <div class="rounded-xl border border-slate-200 dark:border-slate-600/60 bg-slate-50 dark:bg-[#1B212D] p-3 flex items-center justify-between">
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-9 h-9 rounded-lg bg-[#991B1B] text-white text-xs font-extrabold flex items-center justify-center shrink-0">
+              {{ scannedDispatchBag.bloodGroup }}
+            </span>
+            <div class="min-w-0">
+              <div class="text-sm font-semibold text-slate-900 dark:text-slate-100 truncate">{{ scannedDispatchBag.bloodcomponent }}</div>
+              <div class="text-xs font-mono text-slate-500 dark:text-slate-400 truncate">UID: {{ scannedDispatchBag.bloodBagId }}</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            (click)="clearDispatchBag()"
+            class="inline-flex items-center gap-1 text-xs font-semibold text-[#991B1B] dark:text-rose-400 hover:underline bg-transparent border-0 cursor-pointer shrink-0"
+          >
+            <i class="pi pi-refresh !text-[10px]"></i>
+            <span>Rescan</span>
+          </button>
+        </div>
+
+        <!-- IF IN TESTING: MUST RETURN TO STOCK FIRST -->
+        <div *ngIf="scannedDispatchBag.status === 'in_testing'" class="rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-3 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-2.5">
+          <i class="pi pi-info-circle text-sm mt-0.5 shrink-0"></i>
+          <div>
+            This bag is currently <strong>In Testing</strong>. Return it to active stock before dispatching to a patient.
+          </div>
+        </div>
+
+        <!-- CAPSULE UI: DESTINATION TOGGLE WITH SLIDING PILL (only when in_stock) -->
+        <ng-container *ngIf="scannedDispatchBag.status !== 'in_testing'">
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">Dispatch Destination</label>
+          <div class="relative grid grid-cols-2 p-1 rounded-full bg-slate-100 dark:bg-[#1B212D] border border-slate-200 dark:border-slate-600/60">
+            <span
+              aria-hidden="true"
+              class="hv-tab-pill pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full shadow-xs transition-[transform,background-color] duration-200"
+              [style.transform]="dispatchDestination === 'patient' ? 'translateX(100%)' : 'translateX(0%)'"
+              [ngClass]="dispatchDestination === 'testing' ? 'bg-amber-500' : 'bg-[#991B1B]'"
+            ></span>
+            <button
+              type="button"
+              (click)="dispatchDestination = 'testing'"
+              class="relative z-10 py-2 px-3 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer border-0 bg-transparent flex items-center justify-center gap-1.5"
+              [ngClass]="dispatchDestination === 'testing' ? 'text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'"
+            >
+              <i class="pi pi-sliders-h text-xs"></i>
+              <span>Testing (Keep)</span>
+            </button>
+            <button
+              type="button"
+              (click)="dispatchDestination = 'patient'"
+              class="relative z-10 py-2 px-3 rounded-full text-xs font-semibold transition-colors duration-200 cursor-pointer border-0 bg-transparent flex items-center justify-center gap-1.5"
+              [ngClass]="dispatchDestination === 'patient' ? 'text-white' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'"
+            >
+              <i class="pi pi-user text-xs"></i>
+              <span>Patient (Deduct)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- TESTING INFO -->
+        <div *ngIf="dispatchDestination === 'testing'" class="hv-tab-enter rounded-xl border border-amber-200 dark:border-amber-800/60 bg-amber-50 dark:bg-amber-950/30 px-3.5 py-2.5 text-xs text-amber-800 dark:text-amber-200">
+          This bag will be marked <strong>In Testing</strong> and will <strong>remain in active inventory</strong>.
+        </div>
+
+        <!-- PATIENT SELECTOR -->
+        <div *ngIf="dispatchDestination === 'patient'" class="hv-tab-enter space-y-2">
+          <label for="dispatchPatient" class="block text-xs font-semibold text-slate-700 dark:text-slate-300">
+            Select Patient <span class="text-rose-600 dark:text-rose-400">*</span>
+          </label>
+          <p-autocomplete
+            inputId="dispatchPatient"
+            [(ngModel)]="selectedPatient"
+            [suggestions]="filteredPatients"
+            (completeMethod)="filterPatients($event)"
+            optionLabel="label"
+            [dropdown]="true"
+            [forceSelection]="true"
+            appendTo="body"
+            [placeholder]="store.loadingPatients ? 'Loading patients...' : 'Search by patient name or UHID'"
+            styleClass="w-full"
+            inputStyleClass="w-full text-sm placeholder:text-xs"
+          ></p-autocomplete>
+
+          <div *ngIf="selectedPatientMismatch" class="rounded-xl border border-rose-200 dark:border-rose-800/60 bg-rose-50 dark:bg-rose-950/30 px-3 py-2 text-xs text-rose-800 dark:text-rose-200 flex items-center gap-2">
+            <i class="pi pi-exclamation-triangle text-rose-600 dark:text-rose-400"></i>
+            <span>Selected patient's blood group differs from bag group ({{ scannedDispatchBag.bloodGroup }}).</span>
+          </div>
+        </div>
+
+        <!-- NOTES (Textarea, no browser autocomplete suggestions) -->
+        <div>
+          <label for="dispatchNotes" class="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">Notes (optional)</label>
+          <textarea
+            id="dispatchNotes"
+            rows="3"
+            autocomplete="off"
+            [(ngModel)]="dispatchNotes"
+            placeholder="Cross-match lab, ward, or remark..."
+            class="w-full px-3 py-2 text-sm placeholder:text-xs rounded-lg border border-slate-200 dark:border-slate-600/70 bg-white dark:bg-[#1B212D] text-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 outline-none focus:border-[#991B1B] resize-none"
+          ></textarea>
+        </div>
+        </ng-container>
+      </ng-container>
+    </div>
+
+    <!-- Modal Footer (only when bag is loaded) -->
+    <div *ngIf="scannedDispatchBag" class="flex justify-end px-5 py-3.5 border-t border-slate-200 dark:border-slate-600/60 bg-slate-50/70 dark:bg-[#1C212C]">
+      <button
+        *ngIf="scannedDispatchBag.status === 'in_testing'"
+        type="button"
+        (click)="returnScannedBagToStock()"
+        [disabled]="isDispatching"
+        class="px-5 py-2 rounded-lg text-xs font-semibold border-0 bg-amber-600 hover:bg-amber-700 text-white disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer inline-flex items-center gap-1.5"
+      >
+        <i *ngIf="isDispatching" class="pi pi-spin pi-spinner !text-xs"></i>
+        <i *ngIf="!isDispatching" class="pi pi-replay !text-xs"></i>
+        <span>{{ isDispatching ? 'Returning...' : 'Return to Stock' }}</span>
+      </button>
+
+      <button
+        *ngIf="scannedDispatchBag.status !== 'in_testing'"
+        type="button"
+        (click)="executeDispatch()"
+        [disabled]="isDispatching || (dispatchDestination === 'patient' && !selectedPatient?._id)"
+        class="px-5 py-2 rounded-lg text-xs font-semibold border-0 text-white disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer inline-flex items-center gap-1.5"
+        [ngClass]="dispatchDestination === 'testing' ? 'bg-amber-600 hover:bg-amber-700' : 'bg-[#991B1B] hover:bg-[#7F1D1D]'"
+      >
+        <i *ngIf="isDispatching" class="pi pi-spin pi-spinner !text-xs"></i>
+        <i *ngIf="!isDispatching" class="pi pi-check !text-xs"></i>
+        <span>{{ dispatchDestination === 'testing' ? 'Send Testing' : 'Dispatch Patient' }}</span>
+      </button>
+    </div>
+  </div>
+</div>

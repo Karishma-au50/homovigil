@@ -1,98 +1,193 @@
-import { Component, OnInit, OnDestroy, inject } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, OnInit, Output, ViewChild, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { RouterModule } from '@angular/router';
-import { MenuItem } from 'primeng/api';
-import { AppMenuitem } from './app.menuitem';
+import { NavigationEnd, Router, RouterModule } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { Subscription } from 'rxjs';
+import { filter, Subscription } from 'rxjs';
 
 @Component({
     selector: 'app-menu',
     standalone: true,
-    imports: [CommonModule, AppMenuitem, RouterModule],
-    template: `<ul class="layout-menu">
-        <ng-container *ngFor="let item of model; let i = index">
-            <li app-menuitem *ngIf="!item.separator" [item]="item" [index]="i" [root]="true"></li>
-            <li *ngIf="item.separator" class="menu-separator"></li>
+    imports: [CommonModule, RouterModule],
+    template: `
+    <ul #menuList class="relative list-none m-0 p-0">
+        <!-- Sliding active pill indicator -->
+        <li
+            *ngIf="pillVisible"
+            aria-hidden="true"
+            class="hv-pill pointer-events-none absolute top-0 left-0 right-0 rounded-[10px] bg-white dark:bg-[#1E2430] shadow-md z-0"
+            [style.transform]="'translateY(' + pillTop + 'px)'"
+            [style.height.px]="pillHeight"
+        ></li>
+
+        <ng-container *ngFor="let section of model">
+            <li class="pt-4 pb-1.5 px-2 relative z-10" [class.lg:hidden]="collapsed">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-rose-100/70">
+                    {{ section.label }}
+                </span>
+            </li>
+            <li *ngIf="collapsed" class="hidden lg:block border-t border-white/15 my-2.5 mx-2 relative z-10"></li>
+
+            <li *ngFor="let item of section.items" class="mb-1 relative z-10">
+                <a
+                    [routerLink]="item.routerLink"
+                    routerLinkActive="hv-active"
+                    (click)="itemSelected.emit()"
+                    [title]="item.label"
+                    class="flex items-center gap-3 px-3 py-2.5 rounded-[10px] text-white/85 hover:bg-white/10 hover:text-white text-sm font-medium no-underline transition-colors duration-200"
+                    [ngClass]="collapsed ? 'lg:justify-center lg:px-0' : ''"
+                >
+                    <i [class]="item.icon" class="text-base shrink-0"></i>
+                    <span class="leading-snug truncate" [class.lg:hidden]="collapsed">{{ item.label }}</span>
+                </a>
+            </li>
         </ng-container>
-    </ul> `
+    </ul>
+    `,
+    styles: [`
+        .hv-pill {
+            transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), height 200ms ease;
+            will-change: transform;
+        }
+        a.hv-active {
+            color: #991B1B !important;
+            font-weight: 600;
+        }
+        a.hv-active:hover {
+            background: transparent !important;
+            color: #881337 !important;
+        }
+        :host-context(.app-dark) a.hv-active {
+            color: #ffffff !important;
+        }
+        :host-context(.app-dark) a.hv-active:hover {
+            color: #fecaca !important;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .hv-pill {
+                transition: none;
+            }
+        }
+    `]
 })
-export class AppMenu implements OnInit, OnDestroy {
+export class AppMenu implements OnInit, AfterViewInit, OnChanges, OnDestroy {
+    @Input() collapsed = false;
+    @Output() itemSelected = new EventEmitter<void>();
+    @ViewChild('menuList') menuList?: ElementRef<HTMLUListElement>;
+
     private authService = inject(AuthService);
+    private router = inject(Router);
     private userSub: Subscription | null = null;
-    model: MenuItem[] = [];
+    private navSub: Subscription | null = null;
+    private resizeObserver: ResizeObserver | null = null;
+    model: any[] = [];
+
+    pillVisible = false;
+    pillTop = 0;
+    pillHeight = 40;
 
     ngOnInit() {
         this.userSub = this.authService.user$.subscribe(user => {
             const userRole = user?.role;
-            // console.log('AppMenu loaded user role:', userRole);
 
             const fullMenu = [
                 {
                     label: 'Overview',
                     role: 'Admin',
                     items: [
-                        { label: 'Dashboard', icon: 'pi pi-fw pi-home', routerLink: ['/home'] },
-                        { label: 'User Management', icon: 'pi pi-fw pi-user', routerLink: ['/users'] }
+                        { label: 'Dashboard', icon: 'pi pi-home', routerLink: ['/home'] },
+                        { label: 'User Management', icon: 'pi pi-user-edit', routerLink: ['/users'] }
                     ]
                 },
                 {
                     label: 'Patient Management',
                     role: 'Admin',
                     items: [
-                        // { label: 'New Patient Entry', icon: 'pi pi-fw pi-users', routerLink: ['/patient'] },
-                        { label: 'Patient List', icon: 'pi pi-fw pi-users', routerLink: ['/allPatient'] }
+                        { label: 'Patient List', icon: 'pi pi-users', routerLink: ['/allPatient'] }
                     ]
                 },
                 {
                     label: 'Bag Management',
                     role: 'Admin',
                     items: [
-                        { label: 'Allocate Bag', icon: 'pi pi-fw pi-sitemap', routerLink: ['/allocateBag'] },
-                        { label: 'Issue Bag', icon: 'pi pi-fw pi-sitemap', routerLink: ['/releaseBag'] },
-                        { label: 'Blood Component Management', icon: 'pi pi-fw pi-sitemap', routerLink: ['/allocationHistory'] },
-                        { label: 'Transfusion Update', icon: 'pi pi-fw pi-sitemap', routerLink: ['/transfusionUpdate'] }
+                        { label: 'Allocate Bag', icon: 'pi pi-plus-circle', routerLink: ['/allocateBag'] },
+                        { label: 'Issue Bag', icon: 'pi pi-check-square', routerLink: ['/releaseBag'] },
+                        { label: 'Blood Component Management', icon: 'pi pi-sitemap', routerLink: ['/allocationHistory'] },
+                        { label: 'Transfusion Update', icon: 'pi pi-heart', routerLink: ['/transfusionUpdate'] }
                     ]
                 },
                 {
                     label: 'Sales Management',
-                    role: 'ward', // Custom property for filtering
+                    role: 'ward',
                     items: [
-                        { label: 'Sales', icon: 'pi pi-fw pi-user', routerLink: ['/sales'] }
+                        { label: 'Sales', icon: 'pi pi-shopping-bag', routerLink: ['/sales'] }
                     ]
                 },
                 {
                     label: 'Sales Management',
-                    role: 'sales', // Custom property for filtering
+                    role: 'sales',
                     items: [
-                        { label: 'Sales', icon: 'pi pi-fw pi-user', routerLink: ['/sales'] }
+                        { label: 'Sales', icon: 'pi pi-shopping-bag', routerLink: ['/sales'] }
                     ]
                 },
                 {
                     label: 'Blood Bank Management',
                     role: 'bloodbank',
                     items: [
-                        { label: 'Blood Bank Stock', icon: 'pi pi-fw pi-database', routerLink: ['/bloodbank'] }
+                        { label: 'Blood Bank Stock', icon: 'pi pi-database', routerLink: ['/bloodbank'] }
                     ]
                 }
             ];
 
             this.model = this.filterMenuByRole(fullMenu, userRole);
+            this.schedulePillSync();
+        });
+
+        this.navSub = this.router.events
+            .pipe(filter((e) => e instanceof NavigationEnd))
+            .subscribe(() => this.schedulePillSync());
+    }
+
+    ngAfterViewInit(): void {
+        this.schedulePillSync();
+        const list = this.menuList?.nativeElement;
+        if (list && typeof ResizeObserver !== 'undefined') {
+            this.resizeObserver = new ResizeObserver(() => this.syncPillNow());
+            this.resizeObserver.observe(list);
+        }
+    }
+
+    ngOnChanges(): void {
+        this.schedulePillSync();
+        setTimeout(() => this.syncPillNow(), 220);
+    }
+
+    private syncPillNow(): void {
+        const list = this.menuList?.nativeElement;
+        if (!list) return;
+        const active = list.querySelector('a.hv-active') as HTMLElement | null;
+        if (active) {
+            this.pillTop = active.getBoundingClientRect().top - list.getBoundingClientRect().top;
+            this.pillHeight = active.offsetHeight;
+            this.pillVisible = true;
+        } else {
+            this.pillVisible = false;
+        }
+    }
+
+    private schedulePillSync(): void {
+        requestAnimationFrame(() => {
+            requestAnimationFrame(() => this.syncPillNow());
         });
     }
 
     ngOnDestroy() {
-        if (this.userSub) {
-            this.userSub.unsubscribe();
-        }
+        this.userSub?.unsubscribe();
+        this.navSub?.unsubscribe();
+        this.resizeObserver?.disconnect();
     }
 
-    // Inside AppMenu class
-    filterMenuByRole(menu: any[], role: string | undefined): MenuItem[] {
-        // 1. Normalize the role to lowercase for safe comparison
+    filterMenuByRole(menu: any[], role: string | undefined): any[] {
         const currentRole = role?.toLowerCase();
-
-        // 2. Define privileged roles in lowercase
         const privilegedRoles = ['admin', 'user', 'ward'];
 
         return menu
@@ -102,34 +197,23 @@ export class AppMenu implements OnInit, OnDestroy {
                 if (item.label === 'User Management' && currentRole === 'user') {
                     return false;
                 }
-                
-                // 3. Explicitly check for the 'sales' role restriction. 
-                // If the item is marked for sales, ONLY sales can see it.
                 if (itemRole === 'ward') {
                     return currentRole === 'ward';
                 }
-
                 if (itemRole === 'sales') {
                     return currentRole === 'sales';
                 }
-
-                // 4. If the user is an admin, they can see all OTHER items
                 if (currentRole && privilegedRoles.includes(currentRole)) {
                     return true;
                 }
-
-                // 5. Otherwise, the item must either be public (no role) or match the user's role
                 return !itemRole || itemRole === currentRole;
             })
             .map(item => {
-                // Use .map to return a new object so we don't mutate the original fullMenu
                 const newItem = { ...item };
                 if (newItem.items) {
-                    // Recursively filter sub-items
                     newItem.items = this.filterMenuByRole(newItem.items, role);
                 }
                 return newItem;
             });
     }
-
 }

@@ -45,3 +45,5 @@ Thumbs.db
 # Build Zip
 *.zip
 .vs/*
+
+rfid-service/.planning/*

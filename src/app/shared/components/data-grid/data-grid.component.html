@@ -1,0 +1,166 @@
+<div class="bg-white dark:bg-[#232936] border border-slate-200 dark:border-slate-600/70 rounded-xl shadow-[0_1px_3px_rgba(15,23,42,0.05)] overflow-hidden flex flex-col">
+  <!-- Grid Header: Optional Tabs (left) + Searchbar & Actions (right) -->
+  <div class="px-4 py-3 border-b border-slate-200 dark:border-slate-600/70 flex flex-wrap items-center justify-between gap-3 bg-white dark:bg-[#232936]">
+    <div class="flex flex-wrap items-center gap-3">
+      <ng-content select="[grid-tabs]"></ng-content>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2.5 ml-auto w-full md:w-auto justify-end">
+      <div *ngIf="searchable" class="relative flex items-center w-full sm:w-64">
+        <i class="pi pi-search text-xs text-slate-400 absolute left-3 pointer-events-none"></i>
+        <input
+          type="text"
+          [ngModel]="searchText"
+          (ngModelChange)="onSearchInput($event)"
+          [placeholder]="searchPlaceholder"
+          class="w-full h-9 pl-8 pr-8 text-sm rounded-lg border border-slate-200 dark:border-slate-600/70 bg-slate-50/70 dark:bg-[#1B212D] text-slate-900 dark:text-slate-100 placeholder:text-slate-400 outline-none focus:bg-white dark:focus:bg-[#1B212D] focus:border-[#991B1B] focus:ring-2 focus:ring-rose-100 dark:focus:ring-rose-950 transition-all duration-150"
+        />
+        <button
+          *ngIf="searchText"
+          type="button"
+          (click)="clearSearch()"
+          aria-label="Clear search"
+          class="absolute right-2.5 text-slate-400 hover:text-[#991B1B] bg-transparent border-0 cursor-pointer p-0.5"
+        >
+          <i class="pi pi-times text-xs"></i>
+        </button>
+      </div>
+
+      <ng-content select="[grid-actions]"></ng-content>
+    </div>
+  </div>
+
+  <!-- Scrollable Table Container (Sticky Crimson Header + Infinite Scroll) -->
+  <div
+    #scrollContainer
+    class="overflow-auto hv-grid-scroll"
+    [style.max-height]="maxHeight"
+  >
+    <table class="w-full border-collapse table-fixed">
+      <colgroup>
+        <col *ngFor="let col of columns" [style.width]="col.width || 'auto'" />
+      </colgroup>
+
+      <thead class="sticky top-0 z-10">
+        <tr>
+          <th
+            *ngFor="let col of columns"
+            (click)="toggleSort(col)"
+            class="hv-grid-th px-3 py-3 text-xs font-semibold tracking-wide select-none whitespace-nowrap border-b border-[#9F3636]"
+            [ngClass]="[
+              alignClass(col.align),
+              col.sortable ? 'cursor-pointer hover:brightness-110 transition' : ''
+            ]"
+          >
+            <span class="inline-flex items-center gap-1">
+              <span class="truncate">{{ col.header }}</span>
+              <i
+                *ngIf="col.sortable"
+                class="pi !text-[10px] leading-none shrink-0"
+                [ngClass]="
+                  sortField === col.field && sortDirection === 'asc'
+                    ? 'pi-sort-amount-up-alt text-white'
+                    : sortField === col.field && sortDirection === 'desc'
+                      ? 'pi-sort-amount-down text-white'
+                      : 'pi-sort-alt text-rose-200/75'
+                "
+              ></i>
+            </span>
+          </th>
+        </tr>
+      </thead>
+
+      <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
+        <!-- Initial Crimson Shimmer Loading -->
+        <ng-container *ngIf="loading">
+          <tr *ngFor="let _ of skeletonRows; let r = index">
+            <td *ngFor="let col of columns; let c = index" class="px-3 py-3">
+              <div
+                class="hv-shimmer h-4 rounded-md"
+                [ngClass]="(r + c) % 3 === 0 ? 'w-3/4' : (r + c) % 3 === 1 ? 'w-5/6' : 'w-1/2'"
+              ></div>
+            </td>
+          </tr>
+        </ng-container>
+
+        <!-- Empty State -->
+        <tr *ngIf="!loading && displayedRows.length === 0">
+          <td [attr.colspan]="columns.length" class="p-4 text-center">
+            <img
+              src="assets/no-data.webp"
+              [alt]="emptyMessage"
+              class="mx-auto max-h-48 w-auto object-contain select-none dark:hidden"
+            />
+            <img
+              src="assets/no-data-dark.webp"
+              [alt]="emptyMessage"
+              class="hidden dark:block mx-auto max-h-48 w-auto object-contain select-none"
+            />
+          </td>
+        </tr>
+
+        <!-- Data Rows -->
+        <ng-container *ngIf="!loading">
+          <tr
+            *ngFor="let row of displayedRows; let i = index"
+            (click)="clickableRows && rowClick.emit(row)"
+            class="even:bg-slate-50/40 dark:even:bg-slate-800/35 hover:bg-rose-50/40 dark:hover:bg-rose-950/30 transition-colors duration-100"
+            [class.cursor-pointer]="clickableRows"
+          >
+            <td
+              *ngFor="let col of columns"
+              class="px-3 py-2.5 text-sm text-slate-700 dark:text-slate-200 align-middle"
+              [ngClass]="alignClass(col.align)"
+            >
+              <!-- Custom Template Cell -->
+              <ng-container *ngIf="col.type === 'template' && col.template">
+                <ng-container
+                  *ngTemplateOutlet="col.template; context: { $implicit: row, row: row, column: col, index: i }"
+                ></ng-container>
+              </ng-container>
+
+              <!-- Actions Column -->
+              <ng-container *ngIf="col.type === 'actions' && col.actions">
+                <div class="inline-flex items-center justify-center gap-1">
+                  <ng-container *ngFor="let act of col.actions">
+                    <button
+                      *ngIf="!act.visible || act.visible(row)"
+                      type="button"
+                      (click)="$event.stopPropagation(); act.onClick(row)"
+                      [pTooltip]="act.tooltip || ''"
+                      [tooltipPosition]="col.tooltipPosition || 'left'"
+                      class="w-8 h-8 inline-flex items-center justify-center rounded-lg border-0 bg-transparent cursor-pointer transition-colors duration-150"
+                      [ngClass]="actionColorClass(act.severity)"
+                    >
+                      <i [class]="act.icon" class="text-sm"></i>
+                    </button>
+                  </ng-container>
+                </div>
+              </ng-container>
+
+              <!-- Default / Text / Date / Index Cell with Ellipsis + Left Overflow Tooltip -->
+              <ng-container *ngIf="col.type !== 'template' && col.type !== 'actions'">
+                <div
+                  #cellEl
+                  class="truncate w-full"
+                  [ngClass]="col.type === 'index' ? 'tabular-nums text-slate-500 font-medium' : ''"
+                  [pTooltip]="col.showTooltip !== false && isTruncated(cellEl) ? formatCell(row, col, i) : ''"
+                  [tooltipPosition]="col.tooltipPosition || 'left'"
+                >
+                  {{ formatCell(row, col, i) }}
+                </div>
+              </ng-container>
+            </td>
+          </tr>
+        </ng-container>
+      </tbody>
+    </table>
+
+    <!-- Infinite Scroll Bottom Loading Indicator + Sentinel -->
+    <div *ngIf="loadingMore" class="py-3 flex items-center justify-center gap-2 text-xs text-[#991B1B] dark:text-rose-300 border-t border-slate-100 dark:border-slate-800">
+      <i class="pi pi-spin pi-spinner text-xs"></i>
+      <span>Loading more...</span>
+    </div>
+    <div #scrollSentinel class="h-1 w-full"></div>
+  </div>
+</div>

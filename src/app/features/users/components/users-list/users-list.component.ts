@@ -1,86 +1,139 @@
-import { Component, OnInit, ViewChild } from '@angular/core';
+import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
 import { CommonModule, TitleCasePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-
-// PrimeNG Imports
-import { Table, TableModule } from 'primeng/table';
 import { ButtonModule } from 'primeng/button';
-import { TooltipModule } from 'primeng/tooltip';
-import { DialogModule } from 'primeng/dialog';
-import { ConfirmationService } from 'primeng/api';
+import { ConfirmationService, MessageService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { ToastModule } from 'primeng/toast';
 
-// Services & Child Components
 import { UsersDetailComponent } from '../users-detail/users-detail.component';
 import { UsersService, User } from '../../service/users.service';
-import { SkeletonModule } from 'primeng/skeleton';
-
-import { ToastModule } from 'primeng/toast'; 
-import { MessageService } from 'primeng/api';
+import { DataGridComponent, GridColumn, GridSortEvent } from '../../../../shared/components/data-grid';
 
 @Component({
   selector: 'app-users-list',
   standalone: true,
   imports: [
-    SkeletonModule,
     CommonModule,
-    TableModule,
     ButtonModule,
-    TooltipModule,
-    FormsModule,
-    DialogModule,
     UsersDetailComponent,
     TitleCasePipe,
     ConfirmDialogModule,
-    ToastModule
+    ToastModule,
+    DataGridComponent
   ],
   providers: [ConfirmationService, MessageService],
   templateUrl: './users-list.component.html',
   styleUrl: './users-list.component.scss'
 })
 export class UsersListComponent implements OnInit {
-  @ViewChild('dt') table!: Table;
-  rows: User[] = [];
+  @ViewChild('nameTpl', { static: true }) nameTpl!: TemplateRef<any>;
+  @ViewChild('roleTpl', { static: true }) roleTpl!: TemplateRef<any>;
 
-  isLoading: boolean = true;
-  skeletonData: any[] = new Array(5).fill({});
+  rows: User[] = [];
+  columns: GridColumn<User>[] = [];
+  isLoading = true;
+  isLoadingMore = false;
+  hasMore = false;
+  totalCount = 0;
+
+  // Server-side query state (20 per chunk, latest first)
+  pageSize = 20;
+  currentPage = 1;
+  searchQuery = '';
+  sortBy = 'createdAt';
+  sortOrder: 'asc' | 'desc' = 'desc';
 
   // Dialog & Form Variables
-  visible: boolean = false;
-  modalTitle: string = 'Add New User';
+  visible = false;
+  modalTitle = 'Add New User';
   selectedUser: User | null = null;
 
   constructor(
     private usersService: UsersService,
     private confirmationService: ConfirmationService
-  ) { }
+  ) {}
 
   ngOnInit(): void {
-    this.loadUsers();
+    this.columns = [
+      { field: '_index', header: 'S.No', type: 'index', width: '70px', align: 'center' },
+      { field: 'name', header: 'Name', type: 'template', template: this.nameTpl, sortable: true, width: '210px' },
+      { field: 'phone', header: 'Phone', sortable: true, width: '140px' },
+      { field: 'email', header: 'Email', sortable: true, width: '220px' },
+      { field: 'password', header: 'Password', width: '120px', align: 'center' },
+      { field: 'role', header: 'Role', type: 'template', template: this.roleTpl, sortable: true, width: '120px' },
+      { field: 'createdAt', header: 'Created On', type: 'date', sortable: true, width: '190px' },
+      {
+        field: '_actions',
+        header: 'Action',
+        type: 'actions',
+        width: '110px',
+        align: 'center',
+        actions: [
+          { icon: 'pi pi-pencil', tooltip: 'Edit', onClick: (row) => this.editUser(row) },
+          { icon: 'pi pi-trash', tooltip: 'Delete', severity: 'danger', onClick: (row) => this.confirmDelete(row) }
+        ]
+      }
+    ];
+
+    this.loadUsers(true);
   }
 
-  loadUsers(): void {
-    this.rows = []; // Clear table first
-    this.isLoading = true;
+  loadUsers(reset = true): void {
+    if (reset) {
+      this.currentPage = 1;
+      this.isLoading = true;
+    } else {
+      if (this.isLoading || this.isLoadingMore || !this.hasMore) return;
+      this.currentPage += 1;
+      this.isLoadingMore = true;
+    }
 
-    this.usersService.getAllUsers().subscribe({
-      next: (res: any) => {
-        // Assuming ApiResponse wraps data in 'data'
-        this.rows = res.data;
-        this.isLoading = false;
+    this.usersService
+      .getAllUsers({
+        page: this.currentPage,
+        limit: this.pageSize,
+        search: this.searchQuery || undefined,
+        sortBy: this.sortBy,
+        sortOrder: this.sortOrder,
+      })
+      .subscribe({
+        next: (res: any) => {
+          const payload = res?.data;
+          const chunk: User[] = Array.isArray(payload) ? payload : payload?.users || [];
+          const pagination = payload?.pagination;
 
-        // Force paginator to page 1
-        setTimeout(() => {
-          if (this.table) {
-            this.table.first = 0;
-          }
-        });
-      },
-      error: (err) =>{
-        console.error('Failed to load users:', err)
-        this.isLoading = false;
-      } 
-    });
+          this.rows = reset ? chunk : [...this.rows, ...chunk];
+          this.totalCount = pagination?.totalCount ?? this.rows.length;
+          this.hasMore = Boolean(pagination?.hasNext);
+          this.isLoading = false;
+          this.isLoadingMore = false;
+        },
+        error: (err) => {
+          console.error('Failed to load users:', err);
+          this.isLoading = false;
+          this.isLoadingMore = false;
+        }
+      });
+  }
+
+  onSearch(query: string): void {
+    this.searchQuery = query;
+    this.loadUsers(true);
+  }
+
+  onSort(event: GridSortEvent): void {
+    if (event.direction) {
+      this.sortBy = event.field;
+      this.sortOrder = event.direction;
+    } else {
+      this.sortBy = 'createdAt';
+      this.sortOrder = 'desc';
+    }
+    this.loadUsers(true);
+  }
+
+  loadMore(): void {
+    this.loadUsers(false);
   }
 
   addUser(): void {
@@ -89,28 +142,43 @@ export class UsersListComponent implements OnInit {
       phone: '',
       email: '',
       role: 'user',
+      gender: 'male',
+      avatar: 'assets/avatars/m1.png',
       isDeleted: false
     } as User;
 
     this.modalTitle = 'Add New User';
-    this.showDialog();
+    this.visible = true;
   }
 
   editUser(user: User): void {
     this.selectedUser = { ...user };
     this.modalTitle = 'Edit User';
-    this.showDialog();
+    this.visible = true;
   }
 
   getRoleColors(role: string): string {
     switch (role?.toLowerCase()) {
       case 'admin':
-        return 'border-red-600 bg-red-100 text-red-700';
+        return 'border-rose-200 bg-rose-50 text-rose-700';
       case 'ward':
-        return 'border-blue-600 bg-blue-100 text-blue-700';
+        return 'border-blue-200 bg-blue-50 text-blue-700';
       case 'user':
       default:
-        return 'bg-gray-50 text-gray-700 border-gray-500';
+        return 'border-slate-200 bg-slate-50 text-slate-700';
+    }
+  }
+
+  getRoleIcon(role: string): string {
+    switch (role?.toLowerCase()) {
+      case 'admin':
+        return 'pi-shield';
+      case 'ward':
+      case 'sales':
+        return 'pi-building';
+      case 'user':
+      default:
+        return 'pi-user';
     }
   }
 
@@ -120,37 +188,20 @@ export class UsersListComponent implements OnInit {
       header: 'Confirmation',
       icon: 'pi pi-exclamation-triangle',
       accept: () => {
-        // Ensure user._id exists before calling delete
         if (user._id) {
           this.usersService.deleteUser(user._id).subscribe({
-            next: () => {
-              this.loadUsers();
-            },
-            error: () => {
-              alert('Failed to delete user.');
-            }
+            next: () => this.loadUsers(true),
+            error: () => alert('Failed to delete user.')
           });
         }
       }
     });
   }
 
-  // UI Helpers
-  stripe = (i: number) => (i % 2 === 0 ? 'bg-gray-50' : '');
-
-  showDialog(): void {
-    this.visible = true;
-  }
-
   closeDialog(fetchData: boolean): void {
     this.visible = false;
     if (fetchData) {
-      this.loadUsers();
+      this.loadUsers(true);
     }
-  }
-
-  onGlobalFilter(table: Table, event: Event) {
-    const value = (event.target as HTMLInputElement).value;
-    table.filterGlobal(value, 'contains');
   }
 }

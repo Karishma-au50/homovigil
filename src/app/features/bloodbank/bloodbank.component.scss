@@ -1,9 +1,142 @@
-/* Bloodbank styles */
+/* Bloodbank Stock Control — Flat Clinical Density */
 :host {
   display: block;
 }
 
-/* Custom styling for card stats hover */
-.grid > div {
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+.stock-surface {
+  background: #f8fafc;
+}
+
+.flat-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+}
+
+::ng-deep .clean-table .p-datatable-thead > tr > th {
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.75rem 1rem;
+}
+
+::ng-deep .clean-table .p-datatable-tbody > tr > td {
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid #f1f5f9;
+  font-size: 0.875rem;
+}
+
+::ng-deep .clean-table .p-datatable-tbody > tr:hover {
+  background: #f8fafc;
+}
+
+:host ::ng-deep .p-select-label,
+:host ::ng-deep .p-dropdown-label,
+:host ::ng-deep .p-datepicker .p-inputtext {
+  font-size: 0.875rem !important;
+}
+
+:host ::ng-deep .p-select-label.p-placeholder,
+:host ::ng-deep .p-dropdown-label.p-placeholder,
+:host ::ng-deep input::placeholder {
+  font-size: 0.75rem !important;
+}
+
+:host-context(.app-dark) ::ng-deep .p-inputtext,
+:host-context(.app-dark) ::ng-deep .p-select,
+:host-context(.app-dark) ::ng-deep .p-dropdown,
+:host-context(.app-dark) ::ng-deep .p-autocomplete-dropdown {
+  background-color: #1b212d !important;
+  border-color: rgba(71, 85, 105, 0.7) !important;
+  color: #f1f5f9 !important;
+}
+
+:host-context(.app-dark) ::ng-deep .p-inputtext::placeholder,
+:host-context(.app-dark) ::ng-deep .p-select-label.p-placeholder {
+  color: #94a3b8 !important;
+}
+
+.hv-tab-pill {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+@keyframes hvTabEnter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.hv-tab-enter {
+  animation: hvTabEnter 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hv-tab-pill {
+    transition: none;
+  }
+  .hv-tab-enter,
+  .hv-modal-backdrop,
+  .hv-modal-backdrop-out,
+  .hv-modal-card,
+  .hv-modal-card-out {
+    animation: none;
+  }
+}
+
+@keyframes hvModalFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes hvModalFadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes hvModalPopIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes hvModalPopOut {
+  from {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: scale(0.95) translateY(8px);
+  }
+}
+
+.hv-modal-backdrop {
+  animation: hvModalFadeIn 180ms ease-out forwards;
+}
+
+.hv-modal-backdrop-out {
+  animation: hvModalFadeOut 170ms ease-in forwards;
+}
+
+.hv-modal-card {
+  animation: hvModalPopIn 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.hv-modal-card-out {
+  animation: hvModalPopOut 170ms cubic-bezier(0.4, 0, 1, 1) forwards;
 }

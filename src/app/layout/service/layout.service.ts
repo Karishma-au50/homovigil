@@ -77,6 +77,7 @@ export class LayoutService {
     transitionComplete = signal<boolean>(false);
 
     private initialized = false;
+    private lastThemeOrigin: { x: number; y: number } | null = null;
 
     constructor() {
          // ✅ Load stored theme config from local storage on startup
@@ -122,6 +123,18 @@ export class LayoutService {
         }
     }
 
+    setThemeTransitionOrigin(event?: MouseEvent): void {
+        if (event && (event.clientX || event.clientY)) {
+            this.lastThemeOrigin = { x: event.clientX, y: event.clientY };
+            return;
+        }
+        const el = event?.currentTarget as HTMLElement | undefined;
+        if (el) {
+            const rect = el.getBoundingClientRect();
+            this.lastThemeOrigin = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        }
+    }
+
     private startViewTransition(config: layoutConfig): void {
         const transition = (document as any).startViewTransition(() => {
             this.toggleDarkMode(config);
@@ -129,6 +142,29 @@ export class LayoutService {
 
         transition.ready
             .then(() => {
+                const origin = this.lastThemeOrigin;
+                this.lastThemeOrigin = null;
+                if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+                    const x = origin?.x ?? window.innerWidth / 2;
+                    const y = origin?.y ?? window.innerHeight / 2;
+                    const endRadius = Math.hypot(
+                        Math.max(x, window.innerWidth - x),
+                        Math.max(y, window.innerHeight - y)
+                    );
+                    document.documentElement.animate(
+                        {
+                            clipPath: [
+                                `circle(0px at ${x}px ${y}px)`,
+                                `circle(${endRadius}px at ${x}px ${y}px)`
+                            ]
+                        },
+                        {
+                            duration: 900,
+                            easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+                            pseudoElement: '::view-transition-new(root)'
+                        }
+                    );
+                }
                 this.onTransitionEnd();
             })
             .catch(() => {});
